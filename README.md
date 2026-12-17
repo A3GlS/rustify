@@ -4,23 +4,23 @@
 
 <p align="center"><b>Port a function, CLI or HTTP server to Rust with your own coding tool.</b></p>
 <p align="center">
-<a href="https://github.com/erkamyaman/rustify/releases/tag/v0.1.0"><img alt="Mac download" src="https://img.shields.io/badge/macOS-Apple_Silicon-b34a1a?labelColor=111111"></a>
+<a href="https://github.com/erkamyaman/rustify/releases/tag/v0.2.0"><img alt="Mac download" src="https://img.shields.io/badge/macOS-Apple_Silicon-b34a1a?labelColor=111111"></a>
 <a href="https://github.com/erkamyaman/rust-anything"><img alt="Rust Anything 6.1.0" src="https://img.shields.io/badge/Rust_Anything-6.1.0-b34a1a?labelColor=111111"></a>
 </p>
 
-[Download for Mac](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0) · [Desktop guide](https://rustanything.ai/docs/guides/rustify) · [Rust Anything](https://rustanything.ai)
+[Download 0.2.0 for Mac](https://github.com/erkamyaman/rustify/releases/tag/v0.2.0) · [Desktop guide](https://rustanything.ai/docs/guides/rustify) · [Rust Anything](https://rustanything.ai)
 
 [Whole apps](#whole-app-migration) · [Install](#install) · [Try it](#try-it) · [Results](#results) · [Coding tools](#coding-tools) · [Privacy](#security-and-privacy) · [Sponsors](#rust-anything-sponsors)
 
 ## Whole app migration
 
-**[Build from source](#build-and-test) for whole apps.** The [v0.1.0 download](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0) supports individual functions.
+**[Download Rustify 0.2.0 for Apple Silicon](https://github.com/erkamyaman/rustify/releases/download/v0.2.0/Rustify-0.2.0-macOS-arm64.zip)** · [Release notes and checksums](https://github.com/erkamyaman/rustify/releases/tag/v0.2.0)
 
 Choose **Whole CLI app** or **HTTP server**, enter the command you use to run it and pick a coding tool. Click **Migrate app and replay**. Rustify records the original, builds a standalone Rust binary and checks it against the same cases. If the build or replay fails, your tool gets up to two more attempts.
 
 ![Rustify porting a Python CLI and matching 12 recorded cases](assets/walkthrough.gif)
 
-The demo uses a deterministic local adapter. The Python CLI matched 12 of 12 cases. A separate HTTP test matched both requests. A match only covers the cases you run. Review the code in `work/rust-port` before switching over.
+The demo uses a deterministic local adapter. Playback timing is edited. The Python CLI matched 12 of 12 cases. A separate HTTP test matched both requests. A match only covers the cases you run. Review the code in `work/rust-port` before switching over.
 
 [Add CLI inputs or HTTP requests](docs/rustify.md#whole-app-migration) · [See the integration tests](src/whole.rs)
 
@@ -30,7 +30,7 @@ The demo uses a deterministic local adapter. The Python CLI matched 12 of 12 cas
 
 [Six source languages](docs/rustify.md#source-languages) · Python, JavaScript, TypeScript, Go, Java and Ruby
 
-[Download Rustify 0.1 for Apple Silicon](https://github.com/erkamyaman/rustify/releases/download/v0.1.0/Rustify-0.1.0-macOS-arm64.zip), unzip it and move Rustify.app to Applications.
+[Download Rustify 0.2.0 for Apple Silicon](https://github.com/erkamyaman/rustify/releases/download/v0.2.0/Rustify-0.2.0-macOS-arm64.zip), unzip it and move Rustify.app to Applications.
 
 The desktop bundles include Rust Anything 6.1.0. You need Git, a Rust toolchain with Cargo, Clippy and rustfmt, and your project's runtime. The Mac app is ad hoc signed and has no Apple notarization. If macOS blocks the download, build from source.
 
