@@ -2,7 +2,7 @@
 <h1 align="center">Rustify</h1>
 <p align="center">The desktop app for <a href="https://github.com/erkamyaman/rust-anything"><b>Rust Anything</b></a> by <a href="https://github.com/erkamyaman">Erkam Yaman</a></p>
 
-<p align="center"><b>Pick a repo. Bring your own AI. Let Rust Anything check the rewrite.</b></p>
+<p align="center"><b>Port a function, CLI or HTTP server to Rust with your own coding tool.</b></p>
 <p align="center">
 <a href="https://github.com/erkamyaman/rustify/releases/tag/v0.1.0"><img alt="Mac download" src="https://img.shields.io/badge/macOS-Apple_Silicon-b34a1a?labelColor=111111"></a>
 <a href="https://github.com/erkamyaman/rust-anything"><img alt="Rust Anything 6.1.0" src="https://img.shields.io/badge/Rust_Anything-6.1.0-b34a1a?labelColor=111111"></a>
@@ -10,15 +10,19 @@
 
 [Download for Mac](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0) · [Desktop guide](https://rustanything.ai/docs/guides/rustify) · [Rust Anything](https://rustanything.ai)
 
-[Install](#install) · [Try it](#try-it) · [Results](#results) · [Coding tools](#coding-tools) · [Privacy](#security-and-privacy) · [Sponsors](#rust-anything-sponsors)
+[Whole apps](#whole-app-migration) · [Install](#install) · [Try it](#try-it) · [Results](#results) · [Coding tools](#coding-tools) · [Privacy](#security-and-privacy) · [Sponsors](#rust-anything-sponsors)
 
-**[Whole app migration](docs/rustify.md#whole-app-migration)** is available in source builds. Choose a CLI or HTTP server, select a coding tool and click **Migrate app and replay**. Rustify builds a standalone Rust candidate and compares it with recorded examples. The v0.1.0 download still uses the function workflow.
+## Whole app migration
 
-For a single function, pick a local Git project, enter the command you normally run, and choose who writes the Rust. Rustify clones the latest commit, profiles your workload and hands the selected function to your coding tool. Rust Anything builds the port, replays recorded inputs and checks the result before it can enable that function in the copy.
+**[Build from source](#build-and-test) for whole apps.** The [v0.1.0 download](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0) supports individual functions.
 
-![Rustify preparing a Python port and showing the replay report](assets/walkthrough.gif)
+Choose **Whole CLI app** or **HTTP server**, enter the command you use to run it and pick a coding tool. Click **Migrate app and replay**. Rustify records the original, builds a standalone Rust binary and checks it against the same cases. If the build or replay fails, your tool gets up to two more attempts.
 
-[Watch the Mac demo](https://github.com/erkamyaman/rustify/blob/main/assets/Rustify-demo.mp4). The run uses a deterministic test adapter. Waiting time and report paths are shortened. [View the report at full size](assets/report.png).
+![Rustify porting a Python CLI and matching 12 recorded cases](assets/walkthrough.gif)
+
+The demo uses a deterministic local adapter. The Python CLI matched 12 of 12 cases. A separate HTTP test matched both requests. A match only covers the cases you run. Review the code in `work/rust-port` before switching over.
+
+[Add CLI inputs or HTTP requests](docs/rustify.md#whole-app-migration) · [See the integration tests](src/whole.rs)
 
 ## Install
 
@@ -31,6 +35,8 @@ For a single function, pick a local Git project, enter the command you normally 
 The desktop bundles include Rust Anything 6.1.0. You need Git, a Rust toolchain with Cargo, Clippy and rustfmt, and your project's runtime. The Mac app is ad hoc signed and has no Apple notarization. If macOS blocks the download, build from source.
 
 ## Try it
+
+For a single function, **Function** mode profiles the workload and checks the port against recorded calls. [Watch the function demo](assets/Rustify-demo.mp4) or [inspect the report](assets/report.png). The demo uses a local test adapter and shortens waiting time and report paths.
 
 1. Make a Git repo from the included example, or choose a trusted project of your own.
 
@@ -53,15 +59,15 @@ The desktop bundles include Rust Anything 6.1.0. You need Git, a Rust toolchain 
 | Task only | Write TASK.md for you to review. |
 | Claude Code, Codex or OpenCode | Launch your configured CLI to work in the copy. |
 | DeepSeek | Prepare TASK.md for manual handoff. Nothing is sent to DeepSeek automatically. |
-| Local adapter | Run a trusted executable on PATH that accepts the task over stdin and edits src/port.rs. |
+| Local adapter | Run a trusted executable on PATH that reads the task on stdin. It writes `src/port.rs` for a function or a Cargo project in `rust-port` for an app. |
 
 For Gemini or Antigravity, use Task only and decide what to share.
 
 ## Results
 
-<p align="center"><img src="assets/replay.gif" width="405" alt="Rust Anything recording calls, comparing outputs and checking the gate"></p>
+<p align="center"><img src="assets/replay.gif" width="405" alt="Rustify building a CLI and reporting 12 matched cases with manual cutover"></p>
 
-A green diff means the recorded outputs matched. The gate and benchmark can still keep a port switched off.
+Whole app reports show how many cases matched. Switching over is manual. In Function mode, the quality gate and benchmark can keep a port switched off even when the outputs match.
 
 
 | Workload | Replay | Outcome |
@@ -80,7 +86,16 @@ The workload and agent run with your permissions. Only use trusted projects and 
 
 ## Build and test
 
-With Rust Anything 6.1.0 on PATH, run `cargo run --locked`. To package a Mac preview or run the Python integration test with a deterministic local adapter, set the path to the CLI.
+Install Git, Cargo and [Rust Anything 6.1.0](https://github.com/erkamyaman/rust-anything/releases/tag/v6.1.0). Check that the CLI on your PATH supports whole apps.
+
+```sh
+git clone https://github.com/erkamyaman/rustify.git
+cd rustify
+rust-anything analyze --help | grep -- --whole-app
+cargo run --locked
+```
+
+To run the integration tests with Python 3 and local adapters or package the Mac app, use the same CLI.
 
 ```sh
 export RUST_ANYTHING_BIN="$(command -v rust-anything)"

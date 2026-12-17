@@ -1,17 +1,19 @@
 ---
 title: Rustify
-description: "Try one Rust port in a copy of your Git project with the Rust Anything desktop app for Apple Silicon."
+description: "Port a function, CLI or HTTP server to Rust and replay recorded cases on Apple Silicon."
 ---
 
 # Rustify
 
-Rustify is the desktop app for Rust Anything. Choose a Git folder and run a command you already use. Rust Anything profiles the command, picks one function and records its behavior. You decide whether to prepare a task or let your coding tool write the Rust.
+Rustify brings Rust Anything to the Mac desktop. Choose a Git project and a command. You can prepare a task for review or let your coding tool write Rust in a copy of the project.
 
 ## Whole app migration
 
-Build Rustify from source for these modes. The v0.1.0 release only ports individual functions.
+[Build Rustify from source](https://github.com/erkamyaman/rustify#build-and-test) for these modes. The v0.1.0 release only ports individual functions.
 
-![Rustify showing the whole CLI app workflow](../assets/whole-app.png)
+![Rustify migrating a Python CLI and matching 12 recorded cases](../assets/walkthrough.gif)
+
+The demo uses a deterministic local adapter. Playback timing is edited.
 
 1. Choose **Whole CLI app** or **HTTP server** and a trusted Git project. Rustify clones the latest commit. Make sure the command works in a fresh clone without an install step.
 2. Enter the entry point, such as `python3 main.py` or `python3 server.py`. The HTTP server must listen on the port specified by the `PORT` environment variable.
@@ -41,7 +43,7 @@ Use disposable data. Clones are not security sandboxes. The original command run
 
 ## Source languages
 
-Rustify uses the command you enter to identify the source language. Install the matching runtime before running your project.
+In Function mode, Rustify uses the command you enter to identify the source language. Install the matching runtime before running your project.
 
 | Source languages | After verification |
 | --- | --- |
@@ -58,7 +60,7 @@ Rustify is available for **macOS on Apple Silicon**. Windows and Linux versions 
 
 The app includes Rust Anything 6.1.0. Install Git, Rust with Cargo, Clippy and rustfmt, and the runtime for your project. Start with Python 3 for the example below.
 
-## Try a project
+## Try a function
 
 From the Rustify source folder, create a tiny standalone Git project.
 
@@ -81,7 +83,7 @@ Select DeepSeek to prepare a task for manual sharing. No DeepSeek request is mad
 
 Open **Settings** to show or hide the workflow stages and live log for this session. The tool list checks for files on PATH. It does not verify sign-in or run commands.
 
-## Read the result
+## Read a function result
 
 **Verified and enabled in the copy** means the port passed the recorded cases and the checks for that run. Review the changes before bringing them into your project. A match only covers the inputs tested.
 
