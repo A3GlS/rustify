@@ -11,7 +11,7 @@
 
 [Download 0.2.0 for Mac](https://github.com/erkamyaman/rustify/releases/tag/v0.2.0) · [Desktop guide](https://rustanything.ai/docs/guides/rustify) · [Rust Anything](https://rustanything.ai)
 
-[Whole apps](#whole-app-migration) · [Claude Code](#how-rustify-works-with-claude-code) · [Install](#install) · [Try it](#try-it) · [Results](#results) · [Coding tools](#coding-tools) · [Privacy](#security-and-privacy) · [Sponsors](#rust-anything-sponsors)
+[Whole apps](#whole-app-migration) · [Claude Code](#how-rustify-works-with-claude-code) · [Install](#install) · [Try it](#try-it) · [Results](#results) · [Coding tools](#coding-tools) · [Privacy](#security-and-privacy) · [Contribute](#contributing) · [Sponsors](#rust-anything-sponsors)
 
 ## Whole app migration
 
@@ -111,6 +111,12 @@ export RUST_ANYTHING_BIN="$(command -v rust-anything)"
 cargo test --locked -- --include-ignored --nocapture
 ./package-mac.sh
 ```
+
+## Contributing
+
+Start with the [contribution guide](CONTRIBUTING.md) for setup, local tests and pull requests. [Report a bug or request a feature](https://github.com/erkamyaman/rustify/issues/new/choose), [share a port](https://github.com/erkamyaman/rustify/discussions) or [report a security issue privately](SECURITY.md).
+
+[Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
 
 ## License
 

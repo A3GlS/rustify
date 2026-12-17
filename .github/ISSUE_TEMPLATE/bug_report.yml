@@ -1,0 +1,75 @@
+name: Bug report
+description: A Rustify desktop problem or an incorrect port
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please [report security problems privately](https://github.com/erkamyaman/rustify/security/advisories/new).
+
+        **Don't paste secrets or private data.** Leave out API keys, tokens, private code, and the
+        recorded `cases.jsonl` (or `rust/app-cases/`) of a private project. Recordings contain real
+        inputs and outputs. A minimal repro with made-up data is enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Include the buttons you clicked, workload command and a minimal example.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Only the relevant error with private data removed.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Rustify version
+      description: Release number or commit. For source builds, include the Rust Anything CLI version too.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Migration mode
+      options:
+        - Function
+        - Whole CLI app
+        - HTTP server
+        - Setup or other
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Coding tool or handoff
+      placeholder: Task only, Claude Code, Codex, OpenCode, DeepSeek or local adapter
+  - type: dropdown
+    id: language
+    attributes:
+      label: Source language
+      options:
+        - TypeScript
+        - JavaScript
+        - Python
+        - Go
+        - Ruby
+        - Java
+        - Other or unrelated
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, CPU architecture and relevant runtime versions. Leave out private paths.
+      placeholder: macOS on Apple Silicon, Python 3.13
+    validations:
+      required: true

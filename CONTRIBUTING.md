@@ -1,0 +1,58 @@
+# Contributing to Rustify
+
+Bug fixes, documentation, accessibility improvements and reports from real ports are welcome. You can open a pull request directly for a small fix.
+
+## Before you start
+
+- [Search existing issues](https://github.com/erkamyaman/rustify/issues) or [report a bug](https://github.com/erkamyaman/rustify/issues/new/choose). Include your app version, OS, mode and a small example with invented data.
+- For a new workflow, platform or coding tool, describe your use case in an issue first so we can discuss the design.
+- Report security problems [privately](SECURITY.md). Keep secrets, private source, recorded inputs and raw logs out of public posts.
+
+## Set up
+
+Install Git and stable Rust with Cargo, rustfmt and Clippy. For a complete run, install Python 3 and put the [Rust Anything 6.1.0 CLI](https://github.com/erkamyaman/rust-anything/releases/tag/v6.1.0) on PATH. The published Mac build targets Apple Silicon.
+
+```sh
+git clone https://github.com/erkamyaman/rustify.git
+cd rustify
+cargo run --locked
+```
+
+To explore the app without a model, [create the example project](README.md#try-it), choose **Function** and select **Task only**. Use a trusted project. Task preparation still runs its command.
+
+## A fast loop
+
+```sh
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
+
+For changes to commands, agent handoff or verification, run the integration tests too. They create temporary Git projects and use local adapters. No model account is needed.
+
+```sh
+export RUST_ANYTHING_BIN="$(command -v rust-anything)"
+"$RUST_ANYTHING_BIN" --version
+cargo test --locked -- --include-ignored
+```
+
+On a Mac, run `./package-mac.sh` with the same variable set. To keep an existing build, pass a new output path such as `./package-mac.sh "$PWD/target/check/Rustify.app"`.
+
+## Make the change
+
+- [src/main.rs](src/main.rs) handles the desktop controls, trust prompt, progress display and function workflow.
+- [src/whole.rs](src/whole.rs) records CLI and HTTP cases, launches the adapter, builds the Rust binary and replays cases. Keep the original checkout separate. Test both a match and a failure, including incomplete or skipped cases.
+- For changes to the underlying recorder or language support, see the [Rust Anything contribution guide](https://github.com/erkamyaman/rust-anything/blob/main/CONTRIBUTING.md). Mention the CLI version you tested.
+- If you adapt another project's work, credit the source and preserve its license notices.
+
+## Open the pull request
+
+Use a branch on your fork and target `main`. Link the issue and explain what changed. List what you verified and what you couldn't test. Include a regression test for a bug fix and a screenshot for a visible change. Remove private paths and data. Update the [desktop guide](docs/rustify.md) and [changelog](CHANGELOG.md) for user-facing changes.
+
+## Share a real port
+
+In [Discussions](https://github.com/erkamyaman/rustify/discussions), share the project if public, the command, mode, tool and case counts. Describe failures and untested behavior too. Tell us whether you used a live agent or a local adapter.
+
+## License and conduct
+
+Unless you explicitly state otherwise, contributions you submit for inclusion in Rustify are licensed under the [MIT License](LICENSE) without additional terms. Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
