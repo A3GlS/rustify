@@ -9,7 +9,15 @@ fn main() -> iced::Result {
     iced::application(Form::default, Form::update, Form::view)
         .title("Rustify RA  /  Preview")
         .theme(|_: &Form| Theme::TokyoNight)
-        .window_size((820., 800.))
+        .subscription(|_| {
+            iced::event::listen_with(|event, _, _| match event {
+                iced::Event::Window(iced::window::Event::FileDropped(path)) => {
+                    Some(Message::Port(Action::Folder(Some(path))))
+                }
+                _ => None,
+            })
+        })
+        .window_size((830., 800.))
         .run()
 }
 
@@ -18,15 +26,17 @@ fn tool_path() -> std::ffi::OsString {
     let mut dirs: Vec<_> = std::env::split_paths(&path)
         .filter(|p| p.is_absolute())
         .collect();
+    if let Some(bin) = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(Path::to_owned))
+        && bin
+            .join(format!("rust-anything{}", std::env::consts::EXE_SUFFIX))
+            .is_file()
+    {
+        dirs.insert(0, bin);
+    }
     #[cfg(target_os = "macos")]
     {
-        if let Some(bin) = std::env::current_exe()
-            .ok()
-            .and_then(|p| p.parent().map(Path::to_owned))
-            && bin.ends_with("Contents/MacOS")
-        {
-            dirs.insert(0, bin);
-        }
         if let Some(home) = dirs::home_dir() {
             dirs.extend([home.join(".cargo/bin"), home.join(".local/bin")]);
         }
@@ -64,11 +74,26 @@ enum Message {
 impl Form {
     fn view(&self) -> Element<'_, Message> {
         let content = column![
-            text("RUST ANYTHING     /     LOCAL PREVIEW")
-                .size(12)
-                .font(iced::Font::MONOSPACE),
-            text("Rustify RA").size(40),
-            text("Port one hot function to Rust and compare it with the original.").size(16),
+            row![
+                iced::widget::image(iced::widget::image::Handle::from_bytes(
+                    include_bytes!("../assets/mark.png").as_slice()
+                ))
+                .width(70)
+                .height(70),
+                column![
+                    text("Rustify RA").size(35),
+                    text("Powered by Rust Anything")
+                        .size(14)
+                        .color(iced::Color::from_rgb8(138, 241, 205))
+                ]
+                .spacing(2)
+                .width(FILL),
+                text("PREVIEW   /   0.1")
+                    .size(12)
+                    .font(iced::Font::MONOSPACE)
+            ]
+            .align_y(Alignment::Center)
+            .spacing(12),
             iced::widget::rule::horizontal(1),
             self.controls()
         ]
@@ -82,6 +107,8 @@ enum Action {
     Browse,
     Folder(Option<PathBuf>),
     Workload(String),
+    Progress(String),
+    Function(String),
     Agent(&'static str),
     Adapter(String),
     Trust(bool),
@@ -94,6 +121,9 @@ enum Action {
 struct Form {
     source: Option<PathBuf>,
     workload: String,
+    function: String,
+    progress: String,
+    updates: Option<iced::futures::channel::mpsc::UnboundedSender<String>>,
     agent: String,
     custom: bool,
     trusted: bool,
@@ -109,7 +139,12 @@ impl Form {
                 form.busy = false;
                 form.result = report;
             }
+            Action::Progress(step) => form.progress = step,
             _ if form.busy => {}
+            Action::Function(value) => {
+                form.function = value;
+                form.reset();
+            }
             Action::Browse => {
                 return Task::perform(
                     async {
@@ -123,7 +158,9 @@ impl Form {
                 );
             }
             Action::Folder(Some(path)) => {
+                let workload = suggest(&path).to_string();
                 *form = Form {
+                    workload,
                     source: Some(path),
                     ..Default::default()
                 }
@@ -149,7 +186,8 @@ impl Form {
             Action::Trust(value) => form.trusted = value,
             Action::Copy => return iced::clipboard::write(form.result.clone()),
             Action::Run if form.trusted => {
-                let request = form.clone();
+                let mut request = form.clone();
+                form.progress = "Copying the latest commit…".into();
                 form.busy = true;
                 form.reset();
                 let Some(home) = dirs::data_local_dir() else {
@@ -158,25 +196,65 @@ impl Form {
                     return Task::none();
                 };
                 let dest = home.join("Rustify RA").join("ports");
-                let (tx, rx) = iced::futures::channel::oneshot::channel();
+                let (tx, rx) = iced::futures::channel::mpsc::unbounded();
+                request.updates = Some(tx);
+                let (finish, done) = iced::futures::channel::oneshot::channel();
                 std::thread::spawn(move || {
                     let report = request
                         .start(&dest)
                         .unwrap_or_else(|e| format!("Stopped. {e}"));
-                    let _ = tx.send(report);
+                    let _ = finish.send(report);
                 });
-                return Task::perform(
-                    async move {
-                        rx.await
-                            .unwrap_or_else(|_| "Runner stopped unexpectedly.".to_string())
-                    },
-                    |s| Message::Port(Action::Finished(s)),
-                );
+                use iced::futures::StreamExt;
+                let final_report = iced::futures::stream::once(async move {
+                    Action::Finished(
+                        done.await
+                            .unwrap_or_else(|_| "Runner stopped unexpectedly.".into()),
+                    )
+                });
+                return Task::run(rx.map(Action::Progress).chain(final_report), Message::Port);
             }
             Action::Run => {}
         }
         Task::none()
     }
+}
+
+fn suggest(dir: &Path) -> &'static str {
+    if dir.join("main.py").is_file() {
+        "python3 main.py"
+    } else if dir.join("main.js").is_file() {
+        "node main.js"
+    } else if dir.join("index.js").is_file() {
+        "node index.js"
+    } else if dir.join("go.mod").is_file() {
+        "go test -run XXX -bench . ."
+    } else {
+        ""
+    }
+}
+
+fn progress(folder: &Path) -> Option<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = fs::File::open(folder.join("run.log")).ok()?;
+    let pos = file.metadata().ok()?.len().saturating_sub(8192);
+    file.seek(SeekFrom::Start(pos)).ok()?;
+    let mut buf = Vec::new();
+    file.take(8192).read_to_end(&mut buf).ok()?;
+    let log = String::from_utf8_lossy(&buf);
+    let line = log.lines().rev().find_map(|l| l.strip_prefix("go: "))?;
+    Some(
+        match line {
+            l if l.starts_with("profiled") => "Building the bridge…",
+            l if l.starts_with("bridged") => "Recording original behavior…",
+            l if l.starts_with("recorded") => "Preparing the port…",
+            l if l.starts_with("handing") => "Waiting for the coding agent…",
+            l if l.starts_with("diff:") => "Checking replay and quality gates…",
+            l if l.starts_with("gate passed") => "Benchmarking the port…",
+            _ => "Running Rust Anything…",
+        }
+        .to_string(),
+    )
 }
 
 impl Form {
@@ -192,18 +270,54 @@ impl Form {
             .as_ref()
             .map(|p| p.display().to_string())
             .unwrap_or_else(|| "Select a local Git repository".into());
-        let mut panel=column![label("1 · Choose your project"),
-            row![button("Choose folder").on_press_maybe((!self.busy).then_some(msg(Action::Browse))).style(button::secondary),text(path).size(13).width(FILL)].align_y(Alignment::Center).spacing(10),
-            text("Only the latest commit is copied. Use a self-contained Python, JS/TS, Go, Java or Ruby workload. Uncommitted files and installed dependencies stay behind.").size(13),
-            label("2 · What should we run?"),
-            text_input("python3 main.py", &self.workload).on_input_maybe((!self.busy).then_some(|s|Message::Port(Action::Workload(s)))).padding(10),
-            text("Enter one command with arguments. Quote paths with spaces. No shell expansion or pipelines.").size(13),
-            label("3 · Who writes the Rust?")].spacing(10);
+        let mut panel = column![
+            label("01   Source project"),
+            row![
+                button("Choose folder").on_press_maybe((!self.busy).then_some(msg(Action::Browse))).padding([9,16]),
+                text(if self.source.is_none() {"or drop a Git folder here".into()}else{path}).size(14).width(FILL)
+            ].align_y(Alignment::Center).spacing(15),
+            text("Uses a fresh copy of the latest commit. Uncommitted files stay behind.").size(13),
+            label("02   Workload"),
+            row![
+                text_input("python3 main.py", &self.workload)
+                    .on_input_maybe((!self.busy).then_some(|s|Message::Port(Action::Workload(s)))).padding(11),
+                text_input("Function (optional)", &self.function)
+                    .on_input_maybe((!self.busy).then_some(|s|Message::Port(Action::Function(s)))).padding(11).width(205)
+            ].spacing(9),
+            text("Check the suggested command. For Go, point go test at the package with your benchmark.").size(13),
+            label("03   Coding tool")
+        ].spacing(13);
+        if self.busy || !self.result.is_empty() {
+            let report = if self.busy {
+                &self.progress
+            } else {
+                &self.result
+            };
+            panel = column![
+                container(
+                    column![
+                        label(if self.busy {
+                            "In progress"
+                        } else {
+                            "Run report"
+                        }),
+                        text(report).size(15)
+                    ]
+                    .spacing(9)
+                )
+                .padding(18)
+                .width(FILL)
+                .style(container::rounded_box),
+                panel
+            ]
+            .spacing(15);
+        }
         let mut agents = row![].spacing(8);
         for (key, title) in [
             ("", "Prepare task"),
             ("claude", "Claude Code"),
             ("codex", "Codex"),
+            ("opencode", "OpenCode"),
             ("custom", "Local adapter"),
         ] {
             let b = button(title).on_press_maybe((!self.busy).then_some(msg(Action::Agent(key))));
@@ -230,7 +344,7 @@ impl Form {
         .push(button(if self.busy {"Working…"} else if self.agent.is_empty() && !self.custom {"Prepare Rust task"}else{"Port and verify"}).style(button::primary).padding([9,18])
         .on_press_maybe((self.trusted && self.source.is_some() && !self.workload.trim().is_empty() && !self.busy).then_some(msg(Action::Run))));
         if !self.result.is_empty() {
-            panel = panel.push(text(&self.result).size(13)).push(
+            panel = panel.push(
                 button("Copy report")
                     .style(button::secondary)
                     .on_press(msg(Action::Copy)),
@@ -310,8 +424,16 @@ impl Form {
         cmd.env("PATH", tool_path())
             .current_dir(&repo)
             .args(["go", "--json"]);
+        if !self.function.trim().is_empty() {
+            cmd.args(["--function", self.function.trim()]);
+        }
         if !self.agent.is_empty() {
-            cmd.args(["--agent", self.agent.as_str()]);
+            let agent = if !self.custom && self.agent == "opencode" {
+                "opencode run"
+            } else {
+                &self.agent
+            };
+            cmd.args(["--agent", agent]);
         }
         let mut child = cmd
             .arg("--")
@@ -322,6 +444,19 @@ impl Form {
             .spawn()
             .map_err(|e| format!("Could not start Rust Anything. {e}"))?;
         let folder = dir.keep();
+        if let Some(tx) = &self.updates {
+            let mut last = String::new();
+            let _ = tx.unbounded_send("Profiling the workload…".into());
+            while matches!(child.try_wait(), Ok(None)) {
+                if let Some(stage) = progress(&folder)
+                    && stage != last
+                {
+                    last = stage.clone();
+                    let _ = tx.unbounded_send(stage);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(300));
+            }
+        }
         let status = child
             .wait()
             .map_err(|e| format!("{e} in {}", folder.display()))?;
@@ -372,6 +507,14 @@ fn summary(ok: bool, data: &serde_json::Value) -> String {
                 .map(String::from),
         );
     }
+    if let Some(facts) = data["recording"].as_object()
+        && let Some(generated) = facts.get("generated").and_then(|v| v.as_u64())
+    {
+        lines.push(format!(
+            "{generated} generated inputs · {} workload calls",
+            facts.get("captured").and_then(|v| v.as_u64()).unwrap_or(0)
+        ));
+    }
     for key in ["task", "next"] {
         if let Some(s) = data[key].as_str() {
             lines.push(s.to_string());
@@ -385,6 +528,19 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn suggestions_and_live_progress_are_read_only() {
+        let root = tempfile::tempdir().unwrap();
+        assert_eq!(suggest(root.path()), "");
+        fs::write(root.path().join("main.js"), "").unwrap();
+        assert_eq!(suggest(root.path()), "node main.js");
+        fs::write(
+            root.path().join("run.log"),
+            "go: profiled something\ngo: gate passed\n",
+        )
+        .unwrap();
+        assert_eq!(progress(root.path()).unwrap(), "Benchmarking the port…");
+    }
     #[test]
     fn never_report_a_false_pass() {
         for data in [
@@ -487,6 +643,11 @@ subprocess.run(["cargo","fmt"],check=True)
                 || outcome.starts_with("Slower"),
             "{outcome}"
         );
+        fs::write(&agent,r#"import sys,pathlib
+sys.stdin.read()
+pathlib.Path("src/port.rs").write_text("pub fn score(_s: String) -> Result<i64, String> { Ok(0) }\n")
+"#).unwrap();
+        assert!(run(&form).starts_with("Replay mismatch."));
         assert!(!src.join("rust").exists());
     }
 }

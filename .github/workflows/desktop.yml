@@ -1,0 +1,49 @@
+name: Desktop builds
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            triplet: x86_64-unknown-linux-gnu
+            suffix: tar.gz
+            sha: c4977e905bc798a7cb33a76b256a806df1af1aa6632e75b84fc00cd600dad28c
+            exe: ''
+          - os: windows-2022
+            triplet: x86_64-pc-windows-msvc
+            suffix: zip
+            sha: 853d7f429adadeb2c99f6bd46a2e439c069f9f7f7ae97125f79bd1843be9c9d9
+            exe: .exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwayland-dev libxkbcommon-dev
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Bundle pinned Rust Anything CLI
+        run: |
+          archive="rust-anything-v6.1.0-${{ matrix.triplet }}.${{ matrix.suffix }}"
+          curl -fsSL --retry 3 "https://github.com/erkamyaman/rust-anything/releases/download/v6.1.0/$archive" -o "$archive"
+          echo "${{ matrix.sha }}  $archive" | sha256sum -c -
+          mkdir -p cli dist
+          if [[ "$archive" == *.zip ]]; then unzip -q "$archive" -d cli; else tar xzf "$archive" -C cli; fi
+          cp "$(find cli -name 'rust-anything${{ matrix.exe }}' -type f -print -quit)" dist/
+          cp target/release/rustify-ra${{ matrix.exe }} README.md RUST-ANYTHING-LICENSE.txt dist/
+          cp -R demo dist/
+          ./dist/rust-anything${{ matrix.exe }} --version
+          tar czf rustify-ra-${{ matrix.triplet }}.tar.gz -C dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustify-ra-${{ matrix.triplet }}
+          path: rustify-ra-*.tar.gz

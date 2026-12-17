@@ -7,6 +7,7 @@ cargo build --release --locked
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "${CARGO_TARGET_DIR:-target}/release/rustify-ra" "$app/Contents/MacOS/"
 cp "$RUST_ANYTHING_BIN" "$app/Contents/MacOS/rust-anything"
+cp assets/Rustify.icns "$app/Contents/Resources/"
 cp RUST-ANYTHING-LICENSE.txt "$app/Contents/Resources/"
 cat >"$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -14,7 +15,8 @@ cat >"$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>Rustify RA</string>
 <key>CFBundleIdentifier</key><string>dev.erkamyaman.rustify.preview</string>
 <key>CFBundleExecutable</key><string>rustify-ra</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleIconFile</key><string>Rustify.icns</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleShortVersionString</key><string>0.1.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSHighResolutionCapable</key><true/>
