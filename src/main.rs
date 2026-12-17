@@ -8,7 +8,18 @@ use std::process::{Command, Stdio};
 fn main() -> iced::Result {
     iced::application(Form::default, Form::update, Form::view)
         .title("Rustify RA  /  Preview")
-        .theme(|_: &Form| Theme::TokyoNight)
+        .theme(|_: &Form| {
+            Theme::custom(
+                "Rustify",
+                iced::theme::Palette {
+                    background: INK,
+                    text: PAPER,
+                    primary: MELON,
+                    success: MINT,
+                    ..Theme::TokyoNight.palette()
+                },
+            )
+        })
         .subscription(|_| {
             iced::event::listen_with(|event, _, _| match event {
                 iced::Event::Window(iced::window::Event::FileDropped(path)) => {
@@ -17,7 +28,15 @@ fn main() -> iced::Result {
                 _ => None,
             })
         })
-        .window_size((830., 800.))
+        .font(include_bytes!("../assets/fonts/MonaSans.ttf").as_slice())
+        .font(include_bytes!("../assets/fonts/RustifySans.ttf").as_slice())
+        .font(include_bytes!("../assets/fonts/PlexMono.ttf").as_slice())
+        .default_font(Font::with_name("Mona Sans"))
+        .window(iced::window::Settings {
+            size: iced::Size::new(1070., 740.),
+            min_size: Some(iced::Size::new(930., 680.)),
+            ..Default::default()
+        })
         .run()
 }
 
@@ -60,46 +79,205 @@ fn which(name: &str) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
-fn label(s: &str) -> iced::widget::Text<'_> {
-    text(s)
-        .size(17)
-        .color(iced::Color::from_rgb8(245, 177, 108))
+use iced::{Border, Color, Font, Length};
+const INK: Color = Color::from_rgb8(13, 13, 13);
+const PANEL: Color = Color::from_rgb8(22, 22, 22);
+const DUST: Color = Color::from_rgb8(172, 174, 175);
+const PAPER: Color = Color::from_rgb8(237, 237, 234);
+const MELON: Color = Color::from_rgb8(224, 118, 63);
+const MINT: Color = Color::from_rgb8(79, 196, 143);
+const BOLD: Font = Font {
+    weight: iced::font::Weight::Semibold,
+    ..Font::with_name("Rustify Sans")
+};
+fn small(s: &str) -> iced::widget::Text<'_> {
+    text(s).size(14).color(DUST)
 }
-
+fn label(s: &str) -> iced::widget::Text<'_> {
+    text(s).size(16).font(BOLD).color(PAPER)
+}
+fn surface(_: &Theme) -> container::Style {
+    container::Style {
+        background: Some(PANEL.into()),
+        border: Border::default().rounded(12),
+        ..Default::default()
+    }
+}
+fn key(active: bool, primary: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
+    move |_, state| {
+        let hover = matches!(state, button::Status::Hovered | button::Status::Pressed);
+        let disabled = state == button::Status::Disabled;
+        let bg = if primary && disabled {
+            Color::from_rgb8(48, 48, 48)
+        } else if primary {
+            if hover {
+                Color::from_rgb8(248, 146, 89)
+            } else {
+                MELON
+            }
+        } else if active {
+            Color::from_rgb8(47, 30, 21)
+        } else if hover {
+            Color::from_rgb8(40, 40, 40)
+        } else {
+            PANEL
+        };
+        button::Style {
+            background: Some(bg.into()),
+            text_color: if primary && !disabled {
+                INK
+            } else if active {
+                MELON
+            } else if disabled {
+                DUST
+            } else {
+                PAPER
+            },
+            border: Border::default()
+                .rounded(9)
+                .width(if primary { 0. } else { 1. })
+                .color(if active || hover {
+                    MELON
+                } else {
+                    Color::from_rgb8(60, 60, 60)
+                }),
+            ..Default::default()
+        }
+    }
+}
 #[derive(Debug, Clone)]
 enum Message {
     Port(Action),
 }
-
 impl Form {
     fn view(&self) -> Element<'_, Message> {
-        let content = column![
+        let head = row![
+            iced::widget::image(iced::widget::image::Handle::from_bytes(
+                include_bytes!("../assets/mark.png").as_slice()
+            ))
+            .width(48)
+            .height(48),
             row![
-                iced::widget::image(iced::widget::image::Handle::from_bytes(
-                    include_bytes!("../assets/mark.png").as_slice()
-                ))
-                .width(70)
-                .height(70),
-                column![
-                    text("Rustify RA").size(35),
-                    text("Powered by Rust Anything")
-                        .size(14)
-                        .color(iced::Color::from_rgb8(138, 241, 205))
-                ]
-                .spacing(2)
-                .width(FILL),
-                text("PREVIEW   /   0.1")
-                    .size(12)
-                    .font(iced::Font::MONOSPACE)
+                text("Rust").font(BOLD).size(22).color(MELON),
+                text(" Anything").font(BOLD).size(22),
+                text("   /   ").color(DUST).size(21),
+                text("Rustify RA").size(22).font(BOLD)
             ]
-            .align_y(Alignment::Center)
-            .spacing(12),
-            iced::widget::rule::horizontal(1),
-            self.controls()
+            .width(FILL),
+            text("0.1 preview")
+                .font(Font::with_name("IBM Plex Mono"))
+                .size(12)
+                .color(MELON)
         ]
-        .spacing(14)
-        .max_width(790);
-        scrollable(container(content).padding(32).center_x(FILL)).into()
+        .spacing(13)
+        .align_y(Alignment::Center);
+        let page = column![
+            head,
+            row![
+                scrollable(self.controls())
+                    .width(Length::FillPortion(3))
+                    .height(FILL),
+                self.receipt()
+            ]
+            .spacing(30)
+            .height(FILL)
+        ]
+        .spacing(24)
+        .max_width(1180);
+        container(page)
+            .center_x(FILL)
+            .padding(30)
+            .height(FILL)
+            .into()
+    }
+    fn receipt(&self) -> Element<'_, Message> {
+        let mut content = column![].spacing(18);
+        if !self.result.is_empty() {
+            let mut lines = self.result.lines();
+            let headline = lines.next().unwrap_or("Run report");
+            let verified = matches!(
+                headline,
+                "Verified and enabled in the copy" | "Verification passed"
+            );
+            content = content.push(small("Run report")).push(
+                text(headline)
+                    .font(BOLD)
+                    .size(26)
+                    .color(if verified { MINT } else { MELON }),
+            );
+            let mut info = column![].spacing(12);
+            for line in lines {
+                info = info.push(
+                    text(line)
+                        .size(15)
+                        .color(PAPER)
+                        .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+                );
+            }
+            content = content.push(scrollable(info).height(FILL)).push(
+                button("Copy report")
+                    .padding([10, 18])
+                    .style(key(false, false))
+                    .on_press(Message::Port(Action::Copy)),
+            );
+        } else {
+            let prepare = self.agent.is_empty() && !self.custom;
+            content = content.push(
+                text(if self.busy { "Running" } else { "Run preview" })
+                    .size(24)
+                    .font(BOLD),
+            );
+            if self.busy {
+                content = content.push(text(self.progress.as_str()).color(MELON).size(17));
+            }
+            let steps = [
+                ("Copy project", "Start from the latest Git commit."),
+                (
+                    "Record behavior",
+                    "Profile the command and save inputs from one function.",
+                ),
+                if prepare {
+                    (
+                        "Prepare task",
+                        "Write TASK.md for your coding tool. No agent starts.",
+                    )
+                } else {
+                    (
+                        "Port to Rust",
+                        "Let the selected tool edit the function in the copy.",
+                    )
+                },
+                (
+                    "Replay and measure",
+                    "Check outputs and speed before switching on the port.",
+                ),
+            ];
+            for (i, (title, detail)) in
+                steps
+                    .iter()
+                    .copied()
+                    .enumerate()
+                    .take(if prepare { 3 } else { 4 })
+            {
+                content = content.push(
+                    row![
+                        text(format!("{:02}", i + 1))
+                            .size(14)
+                            .font(Font::with_name("IBM Plex Mono"))
+                            .color(MELON),
+                        column![label(title), small(detail)].spacing(5).width(FILL)
+                    ]
+                    .spacing(16),
+                );
+            }
+            content=content.push(iced::widget::Space::new().height(FILL)).push(small("Only run trusted code. The copy runs with your permissions and can access other files."));
+        }
+        container(content)
+            .style(surface)
+            .height(FILL)
+            .padding(25)
+            .width(Length::FillPortion(2))
+            .into()
     }
 }
 #[derive(Debug, Clone)]
@@ -265,94 +443,116 @@ impl Form {
 
     fn controls(&self) -> Element<'_, Message> {
         let msg = Message::Port;
+        let prepare = self.agent.is_empty() && !self.custom;
         let path = self
             .source
             .as_ref()
             .map(|p| p.display().to_string())
-            .unwrap_or_else(|| "Select a local Git repository".into());
-        let mut panel = column![
-            label("01   Source project"),
-            row![
-                button("Choose folder").on_press_maybe((!self.busy).then_some(msg(Action::Browse))).padding([9,16]),
-                text(if self.source.is_none() {"or drop a Git folder here".into()}else{path}).size(14).width(FILL)
-            ].align_y(Alignment::Center).spacing(15),
-            text("Uses a fresh copy of the latest commit. Uncommitted files stay behind.").size(13),
-            label("02   Workload"),
-            row![
-                text_input("python3 main.py", &self.workload)
-                    .on_input_maybe((!self.busy).then_some(|s|Message::Port(Action::Workload(s)))).padding(11),
-                text_input("Function (optional)", &self.function)
-                    .on_input_maybe((!self.busy).then_some(|s|Message::Port(Action::Function(s)))).padding(11).width(205)
-            ].spacing(9),
-            text("Check the suggested command. For Go, point go test at the package with your benchmark.").size(13),
-            label("03   Coding tool")
-        ].spacing(13);
-        if self.busy || !self.result.is_empty() {
-            let report = if self.busy {
-                &self.progress
+            .unwrap_or_else(|| "or drop a Git folder here".into());
+        let folder = row![
+            button(if self.source.is_some() {
+                "Change folder"
             } else {
-                &self.result
-            };
-            panel = column![
-                container(
-                    column![
-                        label(if self.busy {
-                            "In progress"
-                        } else {
-                            "Run report"
-                        }),
-                        text(report).size(15)
-                    ]
-                    .spacing(9)
-                )
-                .padding(18)
+                "Choose folder"
+            })
+            .padding([11, 16])
+            .style(key(false, false))
+            .on_press_maybe((!self.busy).then_some(msg(Action::Browse))),
+            text(path)
+                .size(14)
+                .color(DUST)
                 .width(FILL)
-                .style(container::rounded_box),
-                panel
-            ]
-            .spacing(15);
-        }
-        let mut agents = row![].spacing(8);
-        for (key, title) in [
-            ("", "Prepare task"),
+                .wrapping(iced::widget::text::Wrapping::WordOrGlyph)
+        ]
+        .align_y(Alignment::Center)
+        .spacing(14);
+        let inputs = row![
+            text_input("python3 main.py", &self.workload)
+                .font(Font::with_name("IBM Plex Mono"))
+                .size(14)
+                .padding(13)
+                .on_input_maybe((!self.busy).then_some(|s| Message::Port(Action::Workload(s)))),
+            text_input("Function (optional)", &self.function)
+                .padding(13)
+                .size(14)
+                .width(170)
+                .on_input_maybe((!self.busy).then_some(|s| Message::Port(Action::Function(s))))
+        ]
+        .spacing(10);
+        let mut agents = row![].spacing(7);
+        for (id, name) in [
+            ("", "Task only"),
             ("claude", "Claude Code"),
             ("codex", "Codex"),
             ("opencode", "OpenCode"),
             ("custom", "Local adapter"),
         ] {
-            let b = button(title).on_press_maybe((!self.busy).then_some(msg(Action::Agent(key))));
+            let active = if self.custom {
+                id == "custom"
+            } else {
+                self.agent == id
+            };
             agents = agents.push(
-                if (self.custom && key == "custom") || (!self.custom && self.agent == key) {
-                    b.style(button::primary)
-                } else {
-                    b.style(button::secondary)
-                },
+                button(text(name).size(14))
+                    .style(key(active, false))
+                    .padding([10, 10])
+                    .on_press_maybe((!self.busy).then_some(msg(Action::Agent(id)))),
             );
         }
-        panel = panel.push(agents);
+        let mut tools = column![label("Coding tool"), agents.wrap()].spacing(10);
         if self.custom {
-            panel=panel.push(text_input("Executable name on PATH", &self.agent).padding(8).on_input_maybe((!self.busy).then_some(|s|Message::Port(Action::Adapter(s)))))
-                .push(text("Use a trusted adapter that reads a prompt on stdin and edits src/port.rs. Configure credentials outside Rustify RA.").size(13));
-        }
-        panel=panel.push(text(if self.agent.is_empty() && !self.custom {
-            "Writes TASK.md for your own tool. No coding agent is started."
-        }else{
-            "Uses your signed-in CLI for up to three turns. It can edit files, run tools, send code to its provider and incur charges."
-        }).size(13))
-        .push(text("This runs project code with your permissions. The copy is not a sandbox. Rust Anything may enable one verified function in that copy.").size(13))
-        .push(checkbox(self.trusted).label("I trust this project and approve this workload and agent choice.").on_toggle_maybe((!self.busy).then_some(|v|Message::Port(Action::Trust(v)))))
-        .push(button(if self.busy {"Working…"} else if self.agent.is_empty() && !self.custom {"Prepare Rust task"}else{"Port and verify"}).style(button::primary).padding([9,18])
-        .on_press_maybe((self.trusted && self.source.is_some() && !self.workload.trim().is_empty() && !self.busy).then_some(msg(Action::Run))));
-        if !self.result.is_empty() {
-            panel = panel.push(
-                button("Copy report")
-                    .style(button::secondary)
-                    .on_press(msg(Action::Copy)),
+            tools = tools.push(
+                text_input("Adapter executable on PATH", &self.agent)
+                    .padding(11)
+                    .on_input_maybe((!self.busy).then_some(|s| Message::Port(Action::Adapter(s)))),
             );
         }
-        panel.into()
+        tools=tools.push(small(if prepare{"Inspect the generated task before choosing an agent."}else{"Up to three turns. Your tool can run commands, send code to its provider and incur charges."}));
+        let valid = self.trusted
+            && self.source.is_some()
+            && !self.workload.trim().is_empty()
+            && !self.busy
+            && (!self.custom || !self.agent.is_empty());
+        let run = button(
+            text(if self.busy {
+                "Working…"
+            } else if prepare {
+                "Prepare Rust task"
+            } else {
+                "Port and verify"
+            })
+            .size(16)
+            .font(BOLD)
+            .center()
+            .width(FILL),
+        )
+        .padding(14)
+        .width(FILL)
+        .style(key(false, true))
+        .on_press_maybe(valid.then_some(msg(Action::Run)));
+        column![
+            text("Port a function to Rust").font(BOLD).size(31),
+            column![label("Project"), folder].spacing(10),
+            column![
+                label("Workload"),
+                inputs,
+                small("Use a command that exercises the function in a fresh clone.")
+            ]
+            .spacing(9),
+            tools,
+            column![
+                checkbox(self.trusted)
+                    .label("I trust this project and approve the command and tool.")
+                    .text_size(14)
+                    .on_toggle_maybe((!self.busy).then_some(|v| Message::Port(Action::Trust(v)))),
+                run
+            ]
+            .spacing(15)
+        ]
+        .padding([0, 5])
+        .spacing(24)
+        .into()
     }
-
     fn start(&self, dest: &Path) -> Result<String, String> {
         let tool = which("rust-anything").ok_or(
             "Install Rust Anything with cargo install rust-anything, then restart Rustify RA.",

@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-<defs><linearGradient id="fire" x2=".85" y2="1"><stop stop-color="#ffcd88"/><stop offset="1" stop-color="#ff6740"/></linearGradient></defs>
-<rect x="9" y="9" width="238" height="238" rx="58" fill="#151923" stroke="#333948" stroke-width="3"/>
-<path fill="url(#fire)" fill-rule="evenodd" d="M57 189V63L79 47H145C184 47 204 67 204 99Q204 136 166 147L208 204H164L111 125H141Q166 125 166 100Q166 80 141 80H94V189L76 206Z"/>
-<path d="M42 141L76 175L131 110" fill="none" stroke="#151923" stroke-width="34" stroke-linejoin="round"/>
-<path d="M42 141L76 175L131 110" fill="none" stroke="#8af1cd" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
-</svg>

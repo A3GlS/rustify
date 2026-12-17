@@ -1,0 +1,1 @@
+Mona Sans and IBM Plex Mono are from Google Fonts and distributed under the included SIL Open Font Licenses. Rustify Sans is the weight 600, width 100 static instance of Mona Sans generated with fontTools and renamed for this app.

@@ -9,6 +9,7 @@ cp "${CARGO_TARGET_DIR:-target}/release/rustify-ra" "$app/Contents/MacOS/"
 cp "$RUST_ANYTHING_BIN" "$app/Contents/MacOS/rust-anything"
 cp assets/Rustify.icns "$app/Contents/Resources/"
 cp RUST-ANYTHING-LICENSE.txt "$app/Contents/Resources/"
+cp assets/fonts/OFL-*.txt "$app/Contents/Resources/"
 cat >"$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
