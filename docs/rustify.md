@@ -7,9 +7,9 @@ description: "Try one Rust port in a copy of your Git project with the Rust Anyt
 
 Rustify is the desktop app for Rust Anything. Choose a Git folder and run a command you already use. Rust Anything profiles the command, picks one function and records its behavior. You decide whether to prepare a task or let your coding tool write the Rust.
 
-## Install the Mac preview
+## Install on Mac
 
-[Download Rustify for Apple Silicon](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0-preview.2) with an account that has private preview access. Compare the zip with SHA256SUMS, unzip it and move Rustify.app into Applications. This build is ad hoc signed and has no Apple notarization. If macOS blocks it, build from the repository with Cargo.
+[Download Rustify for Apple Silicon](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0). Compare the zip with SHA256SUMS, unzip it and move Rustify.app into Applications. This build is ad hoc signed and has no Apple notarization. If macOS blocks it, build from the repository with Cargo.
 
 The app includes Rust Anything 6.1.0. Install Git, Rust with Cargo, Clippy and rustfmt, and the runtime for your project. Start with Python 3 for the example below.
 
@@ -29,6 +29,12 @@ git commit -m "Add score workload"
 2. Select **Task only**, review the command and confirm that you trust the project. Click **Prepare Rust task**. Read the generated TASK.md in the run folder.
 3. To try a port, select a configured Claude Code, Codex or OpenCode CLI. You can also choose **Local adapter** and enter one executable name on PATH. It must accept the task on standard input and write src/port.rs. Keep secrets out of the workload and adapter name.
 4. Confirm the tool and click **Port and verify**. Keep Rustify open during the run. Each run starts from the latest commit in a new copy.
+
+## Choose a handoff
+
+Select DeepSeek to prepare a task for manual sharing. No DeepSeek request is made. Use Task only for Gemini or Antigravity. Read the task and remove any private material before sharing it.
+
+Open **Settings** to show or hide the workflow stages and live log for this session. The tool list checks for files on PATH. It does not verify sign-in or run commands.
 
 ## Read the result
 

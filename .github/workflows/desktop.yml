@@ -42,6 +42,7 @@ jobs:
           cp target/release/rustify-ra${{ matrix.exe }} README.md RUST-ANYTHING-LICENSE.txt dist/
           cp -R demo dist/
           cp assets/fonts/OFL-*.txt dist/
+          cp assets/tools/LICENSE.txt dist/LobeHub-LICENSE.txt
           ./dist/rust-anything${{ matrix.exe }} --version
           tar czf rustify-ra-${{ matrix.triplet }}.tar.gz -C dist .
       - uses: actions/upload-artifact@v4

@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 
 fn main() -> iced::Result {
     iced::application(Form::default, Form::update, Form::view)
-        .title("Rustify  /  Preview")
+        .title("Rustify")
         .theme(|_: &Form| {
             Theme::custom(
                 "Rustify",
@@ -36,8 +36,8 @@ fn main() -> iced::Result {
         .font(include_bytes!("../assets/fonts/PlexMono.ttf").as_slice())
         .default_font(Font::with_name("Mona Sans"))
         .window(iced::window::Settings {
-            size: iced::Size::new(1070., 740.),
-            min_size: Some(iced::Size::new(930., 680.)),
+            size: iced::Size::new(1070., 806.),
+            min_size: Some(iced::Size::new(955., 720.)),
             ..Default::default()
         })
         .run()
@@ -155,7 +155,7 @@ fn proof(source: &str, busy: bool) -> Element<'static, Message> {
                 ))
                 .width(22)
                 .height(22),
-                label("Rust Anything")
+                row![label("Rust").color(MELON), label(" Anything")]
             ]
             .align_y(Alignment::Center)
             .spacing(9),
@@ -255,31 +255,170 @@ impl Form {
             ]
             .align_y(Alignment::Center)
             .width(FILL),
-            text("0.1 preview")
-                .font(Font::with_name("IBM Plex Mono"))
-                .size(12)
-                .color(MELON)
+            button(text(if self.settings { "Done" } else { "Settings" }).size(15))
+                .style(key(self.settings, false))
+                .padding([9, 18])
+                .on_press(Message::Port(Action::Settings))
         ]
         .spacing(13)
         .align_y(Alignment::Center);
-        let page = column![
-            head,
-            row![
-                scrollable(self.controls())
-                    .width(Length::FillPortion(3))
-                    .height(FILL),
-                self.receipt()
-            ]
-            .spacing(30)
-            .height(FILL)
-        ]
-        .spacing(24)
-        .max_width(1180);
+        let mut page = column![head];
+        if !self.hide_pipeline {
+            page = page.push(self.pipeline());
+        }
+        let page = page
+            .push(
+                row![
+                    scrollable(self.controls())
+                        .width(Length::FillPortion(3))
+                        .height(FILL),
+                    if self.settings {
+                        self.preferences()
+                    } else {
+                        self.receipt()
+                    }
+                ]
+                .spacing(30)
+                .height(FILL),
+            )
+            .spacing(18)
+            .max_width(1180);
         container(page)
             .center_x(FILL)
             .padding(30)
             .height(FILL)
             .into()
+    }
+    fn preferences(&self) -> Element<'_, Message> {
+        let mut panel = column![
+            text("Settings").font(BOLD).size(24),
+            small("Display for this session"),
+            checkbox(!self.hide_pipeline)
+                .label("Show workflow stages")
+                .on_toggle(|v| Message::Port(Action::Pipeline(v))),
+            checkbox(!self.hide_log)
+                .label("Show live log")
+                .on_toggle(|v| Message::Port(Action::Log(v))),
+            label("Local tools"),
+            small("Checks file availability only. Sign in through each tool.")
+        ]
+        .spacing(16);
+        for (name, bin) in [
+            ("Rust Anything", "rust-anything"),
+            ("Git", "git"),
+            ("Cargo", "cargo"),
+            ("Claude Code", "claude"),
+            ("Codex", "codex"),
+            ("OpenCode", "opencode"),
+        ] {
+            let found = which(bin).is_some();
+            panel = panel.push(row![
+                text(name).width(FILL),
+                text(if found { "Found" } else { "Not found" }).color(if found {
+                    MINT
+                } else {
+                    DUST
+                })
+            ]);
+        }
+        panel = panel.push(small(
+            "DeepSeek uses manual handoff. No API key is required here.",
+        ));
+        container(scrollable(panel))
+            .style(surface)
+            .height(FILL)
+            .padding(25)
+            .width(Length::FillPortion(2))
+            .into()
+    }
+    fn pipeline(&self) -> Element<'_, Message> {
+        let first = self.result.lines().next().unwrap_or_default();
+        let task = self.agent.is_empty() && !self.custom;
+        let active = if self.busy {
+            match self.progress.lines().next().unwrap_or_default() {
+                "Building the bridge…" => Some(1),
+                "Recording original behavior…" => Some(2),
+                "Preparing the port…" | "Writing and building the Rust port…" => Some(3),
+                "Checking replay and quality gates…" | "Benchmarking the port…" => Some(4),
+                "Profiling the workload…" | "Copying the latest commit…" => Some(0),
+                _ => None,
+            }
+        } else {
+            match first {
+                "Verified and enabled in the copy" => Some(5),
+                "Task prepared. No port verified yet." => Some(3),
+                "Gate failed."
+                | "Replay mismatch."
+                | "Slower than the original. Left off."
+                | "Verification passed" => Some(4),
+                _ => None,
+            }
+        };
+        let mut track = row![].spacing(7).align_y(Alignment::Center);
+        for (i, (name, desc)) in [
+            ("analyze", "Find a hot path"),
+            ("bridge", "Create a crate"),
+            ("record", "Save inputs"),
+            if task {
+                ("task", "Write TASK.md")
+            } else {
+                ("port", "Write Rust")
+            },
+            ("gate", "Compare outputs"),
+            ("enable", "Switch in copy"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let current = active == Some(i);
+            let dim = task && i > 3;
+            let fill = current && i == 5;
+            let accent = if current && matches!(first, "Replay mismatch." | "Gate failed.") {
+                Color::from_rgb8(242, 115, 92)
+            } else {
+                MELON
+            };
+            if i > 0 {
+                track = track.push(
+                    text("›")
+                        .color(if current { accent } else { DUST })
+                        .size(18),
+                );
+            }
+            let card = column![
+                text(name)
+                    .font(Font::with_name("IBM Plex Mono"))
+                    .color(if fill {
+                        INK
+                    } else if current {
+                        accent
+                    } else if dim {
+                        DUST
+                    } else {
+                        PAPER
+                    })
+                    .size(16),
+                text(if dim { "Skipped" } else { desc })
+                    .size(12)
+                    .color(if fill { INK } else { DUST })
+            ]
+            .spacing(4);
+            track = track.push(
+                container(card)
+                    .padding([9, 10])
+                    .width(FILL)
+                    .style(move |_| container::Style {
+                        background: Some(if fill { MELON } else { PANEL }.into()),
+                        border: Border::default().rounded(9).width(1.).color(if current {
+                            accent
+                        } else {
+                            Color::from_rgb8(49, 49, 49)
+                        }),
+                        ..Default::default()
+                    }),
+            );
+        }
+        track.into()
     }
     fn receipt(&self) -> Element<'_, Message> {
         let mut content = column![].spacing(18);
@@ -365,9 +504,11 @@ impl Form {
                             .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
                     );
                 }
-                content = content.push(scrollable(output).height(FILL)).push(small(
-                    "Recent Rust Anything events. The full log stays in the run folder.",
-                ));
+                if !self.hide_log {
+                    content = content.push(scrollable(output).height(FILL)).push(small(
+                        "Recent Rust Anything events. The full log stays in the run folder.",
+                    ));
+                }
                 return container(content)
                     .style(surface)
                     .height(FILL)
@@ -427,6 +568,9 @@ impl Form {
 }
 #[derive(Debug, Clone)]
 enum Action {
+    Settings,
+    Pipeline(bool),
+    Log(bool),
     Tick,
     Browse,
     Folder(Option<PathBuf>),
@@ -443,6 +587,9 @@ enum Action {
 
 #[derive(Default, Clone)]
 struct Form {
+    settings: bool,
+    hide_pipeline: bool,
+    hide_log: bool,
     source: Option<PathBuf>,
     workload: String,
     function: String,
@@ -450,6 +597,7 @@ struct Form {
     updates: Option<iced::futures::channel::mpsc::UnboundedSender<String>>,
     agent: String,
     custom: bool,
+    deepseek: bool,
     trusted: bool,
     busy: bool,
     started: Option<std::time::Instant>,
@@ -461,12 +609,16 @@ impl Form {
     fn update(&mut self, Message::Port(action): Message) -> Task<Message> {
         let form = self;
         match action {
+            Action::Settings => form.settings = !form.settings,
+            Action::Pipeline(show) => form.hide_pipeline = !show,
+            Action::Log(show) => form.hide_log = !show,
             Action::Tick => {
                 if let Some(start) = form.started {
                     form.elapsed = start.elapsed();
                 }
             }
             Action::Finished(report) => {
+                form.settings = false;
                 form.busy = false;
                 form.started = None;
                 form.result = report;
@@ -494,6 +646,8 @@ impl Form {
                 *form = Form {
                     workload,
                     source: Some(path),
+                    hide_pipeline: form.hide_pipeline,
+                    hide_log: form.hide_log,
                     ..Default::default()
                 }
             }
@@ -504,7 +658,8 @@ impl Form {
             }
             Action::Agent(agent) => {
                 form.custom = agent == "custom";
-                form.agent = if form.custom {
+                form.deepseek = agent == "deepseek";
+                form.agent = if form.custom || form.deepseek {
                     String::new()
                 } else {
                     agent.to_string()
@@ -520,11 +675,13 @@ impl Form {
             Action::Run if form.trusted => {
                 let mut request = form.clone();
                 form.progress = "Copying the latest commit…".into();
+                form.settings = false;
                 form.busy = true;
                 form.started = Some(std::time::Instant::now());
                 form.elapsed = Default::default();
                 form.reset();
                 let Some(home) = dirs::data_local_dir() else {
+                    form.settings = false;
                     form.busy = false;
                     form.started = None;
                     form.result = "No local data folder available.".into();
@@ -673,26 +830,49 @@ impl Form {
         ]
         .spacing(10);
         let mut agents = row![].spacing(7);
+        let mut second = row![].spacing(7);
         for (id, name) in [
             ("", "Task only"),
             ("claude", "Claude Code"),
             ("codex", "Codex"),
             ("opencode", "OpenCode"),
+            ("deepseek", "DeepSeek"),
             ("custom", "Local adapter"),
         ] {
-            let active = if self.custom {
+            let active = if self.deepseek {
+                id == "deepseek"
+            } else if self.custom {
                 id == "custom"
             } else {
                 self.agent == id
             };
-            agents = agents.push(
-                button(text(name).size(14))
-                    .style(key(active, false))
-                    .padding([10, 10])
-                    .on_press_maybe((!self.busy).then_some(msg(Action::Agent(id)))),
-            );
+            let icon: Option<&'static [u8]> = match id {
+                "claude" => Some(include_bytes!("../assets/tools/claudecode-color.png")),
+                "codex" => Some(include_bytes!("../assets/tools/codex.png")),
+                "deepseek" => Some(include_bytes!("../assets/tools/deepseek-color.png")),
+                "opencode" => Some(include_bytes!("../assets/tools/opencode.png")),
+                _ => None,
+            };
+            let mut face = row![].align_y(Alignment::Center).spacing(6);
+            if let Some(data) = icon {
+                face = face.push(
+                    iced::widget::image(iced::widget::image::Handle::from_bytes(data))
+                        .width(23)
+                        .height(23),
+                );
+            }
+            let choice = button(face.push(text(name).size(14)))
+                .width(FILL)
+                .style(key(active, false))
+                .padding([7, 8])
+                .on_press_maybe((!self.busy).then_some(msg(Action::Agent(id))));
+            if matches!(id, "opencode" | "deepseek" | "custom") {
+                second = second.push(choice);
+            } else {
+                agents = agents.push(choice);
+            }
         }
-        let mut tools = column![label("Coding tool"), agents.wrap()].spacing(10);
+        let mut tools = column![label("Coding tool"), agents, second].spacing(10);
         if self.custom {
             tools = tools.push(
                 text_input("Adapter executable on PATH", &self.agent)
@@ -700,7 +880,7 @@ impl Form {
                     .on_input_maybe((!self.busy).then_some(|s| Message::Port(Action::Adapter(s)))),
             );
         }
-        tools=tools.push(small(if prepare{"Inspect the generated task before choosing an agent."}else{"Up to three turns. Your tool can run commands, send code to its provider and incur charges."}));
+        tools=tools.push(small(if self.deepseek{"Manual handoff. Review TASK.md before sharing it with DeepSeek. No files are sent automatically."}else if prepare{"Inspect the generated task before choosing an agent."}else{"Up to three turns. Your tool can run commands, send code to its provider and incur charges."}));
         let valid = self.trusted
             && self.source.is_some()
             && !self.workload.trim().is_empty()
@@ -709,6 +889,8 @@ impl Form {
         let run = button(
             text(if self.busy {
                 "Working…"
+            } else if self.deepseek {
+                "Prepare DeepSeek task"
             } else if prepare {
                 "Prepare Rust task"
             } else {
@@ -743,7 +925,7 @@ impl Form {
             .spacing(15)
         ]
         .padding([0, 5])
-        .spacing(24)
+        .spacing(16)
         .into()
     }
     fn start(&self, dest: &Path) -> Result<String, String> {
@@ -952,6 +1134,30 @@ mod tests {
             progress(root.path()).unwrap(),
             "Checking replay and quality gates…\n1211/1211 cases matched\n1000 workload calls captured"
         );
+    }
+    #[test]
+    fn settings_survive_project_changes() {
+        let mut f = Form::default();
+        for a in [
+            Action::Settings,
+            Action::Pipeline(false),
+            Action::Log(false),
+            Action::Settings,
+            Action::Folder(Some(PathBuf::from("demo"))),
+        ] {
+            let _ = f.update(Message::Port(a));
+        }
+        assert!(!f.settings && f.hide_pipeline && f.hide_log && !f.trusted);
+    }
+    #[test]
+    fn manual_handoff_never_starts_an_agent() {
+        let mut form = Form::default();
+        let _ = form.update(Message::Port(Action::Agent("claude")));
+        form.trusted = true;
+        let _ = form.update(Message::Port(Action::Agent("deepseek")));
+        assert!(form.deepseek && form.agent.is_empty() && !form.custom && !form.trusted);
+        let _ = form.update(Message::Port(Action::Agent("custom")));
+        assert!(form.custom && !form.deepseek);
     }
     #[test]
     fn live_replay_counts() {
