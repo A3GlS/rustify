@@ -1,14 +1,14 @@
 <p align="center"><img src="assets/rustify.png" width="100" alt="Rustify"></p>
 <h1 align="center">Rustify</h1>
-<p align="center">From the author of Rust Anything, <a href="https://github.com/erkamyaman">Erkam Yaman</a></p>
+<p align="center">The desktop app for <a href="https://github.com/erkamyaman/rust-anything"><b>Rust Anything</b></a> by <a href="https://github.com/erkamyaman">Erkam Yaman</a></p>
 
-<p align="center"><b>Pick a repo. Bring your own AI. Rustify one function at a time.</b></p>
+<p align="center"><b>Pick a repo. Bring your own AI. Let Rust Anything check the rewrite.</b></p>
 <p align="center">
 <a href="https://github.com/erkamyaman/rustify/releases/tag/v0.1.0"><img alt="Mac download" src="https://img.shields.io/badge/macOS-Apple_Silicon-b34a1a?labelColor=111111"></a>
 <a href="https://github.com/erkamyaman/rust-anything"><img alt="Rust Anything 6.1.0" src="https://img.shields.io/badge/Rust_Anything-6.1.0-b34a1a?labelColor=111111"></a>
 </p>
 
-[Download for Mac](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0) · [Desktop guide](docs/rustify.md) · [Rust Anything](https://rustanything.ai)
+[Download for Mac](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0) · [Desktop guide](https://rustanything.ai/docs/guides/rustify) · [Rust Anything](https://rustanything.ai)
 
 [Install](#install) · [Try it](#try-it) · [Results](#results) · [Coding tools](#coding-tools) · [Privacy](#security-and-privacy) · [Sponsors](#rust-anything-sponsors)
 
@@ -16,9 +16,13 @@ Pick a local Git project, enter the command you normally run, and choose who wri
 
 ![Rustify preparing a Python port and showing the replay report](assets/walkthrough.gif)
 
-[Watch the Mac demo](https://github.com/erkamyaman/rustify/releases/download/v0.1.0/Rustify-demo.mp4). The run uses a deterministic test adapter. Waiting time and report paths are shortened. [View the report at full size](assets/report.png).
+[Watch the Mac demo](https://github.com/erkamyaman/rustify/blob/main/assets/Rustify-demo.mp4). The run uses a deterministic test adapter. Waiting time and report paths are shortened. [View the report at full size](assets/report.png).
 
 ## Install
+
+**Apple Silicon Macs today.** Windows and Linux versions are planned.
+
+[Six source languages](docs/rustify.md#source-languages) · Python, JavaScript, TypeScript, Go, Java and Ruby
 
 [Download Rustify 0.1 for Apple Silicon](https://github.com/erkamyaman/rustify/releases/download/v0.1.0/Rustify-0.1.0-macOS-arm64.zip), unzip it and move Rustify.app to Applications.
 

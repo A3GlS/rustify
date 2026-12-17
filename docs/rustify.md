@@ -7,6 +7,19 @@ description: "Try one Rust port in a copy of your Git project with the Rust Anyt
 
 Rustify is the desktop app for Rust Anything. Choose a Git folder and run a command you already use. Rust Anything profiles the command, picks one function and records its behavior. You decide whether to prepare a task or let your coding tool write the Rust.
 
+## Source languages
+
+Rustify uses the command you enter to identify the source language. Install the matching runtime before running your project.
+
+| Source languages | After verification |
+| --- | --- |
+| Python, JavaScript, TypeScript | Rust Anything can enable the port in the copy if it passes the checks and runs at least as fast as the original. |
+| Go, Java, Ruby | The run stops after verification. Follow the report to try the shadow module. |
+
+## Desktop platforms
+
+Rustify is available for **macOS on Apple Silicon**. Windows and Linux versions are planned. The Rust Anything CLI is available separately.
+
 ## Install on Mac
 
 [Download Rustify for Apple Silicon](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0). Compare the zip with SHA256SUMS, unzip it and move Rustify.app into Applications. This build is ad hoc signed and has no Apple notarization. If macOS blocks it, build from the repository with Cargo.

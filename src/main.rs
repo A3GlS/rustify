@@ -299,6 +299,10 @@ impl Form {
             checkbox(!self.hide_log)
                 .label("Show live log")
                 .on_toggle(|v| Message::Port(Action::Log(v))),
+            label("Source languages"),
+            text("Python · JavaScript · TypeScript").size(16),
+            text("Go · Java · Ruby").size(16),
+            small("Rust Anything detects the language from your workload command."),
             label("Local tools"),
             small("Checks file availability only. Sign in through each tool.")
         ]
@@ -324,7 +328,7 @@ impl Form {
         panel = panel.push(small(
             "DeepSeek uses manual handoff. No API key is required here.",
         ));
-        container(scrollable(panel))
+        container(scrollable(panel.padding([0, 16])))
             .style(surface)
             .height(FILL)
             .padding(25)
