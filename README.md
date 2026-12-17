@@ -2,7 +2,7 @@
 <h1 align="center">Rustify</h1>
 <p align="center">The desktop app for <a href="https://github.com/erkamyaman/rust-anything"><b>Rust Anything</b></a> by <a href="https://github.com/erkamyaman">Erkam Yaman</a></p>
 
-<p align="center"><b>Port a function, CLI or HTTP server to Rust with your own coding tool.</b></p>
+<p align="center"><b>Pick a repo. Bring your own AI. Port a function, CLI or HTTP server to Rust.</b></p>
 <p align="center">
 <a href="https://github.com/erkamyaman/rustify/releases/tag/v0.2.0"><img alt="Mac download" src="https://img.shields.io/badge/macOS-Apple_Silicon-b34a1a?labelColor=111111"></a>
 <a href="https://github.com/erkamyaman/rust-anything"><img alt="Rust Anything 6.1.0" src="https://img.shields.io/badge/Rust_Anything-6.1.0-b34a1a?labelColor=111111"></a>
@@ -10,7 +10,7 @@
 
 [Download 0.2.0 for Mac](https://github.com/erkamyaman/rustify/releases/tag/v0.2.0) · [Desktop guide](https://rustanything.ai/docs/guides/rustify) · [Rust Anything](https://rustanything.ai)
 
-[Whole apps](#whole-app-migration) · [Install](#install) · [Try it](#try-it) · [Results](#results) · [Coding tools](#coding-tools) · [Privacy](#security-and-privacy) · [Sponsors](#rust-anything-sponsors)
+[Whole apps](#whole-app-migration) · [Claude Code](#how-rustify-works-with-claude-code) · [Install](#install) · [Try it](#try-it) · [Results](#results) · [Coding tools](#coding-tools) · [Privacy](#security-and-privacy) · [Sponsors](#rust-anything-sponsors)
 
 ## Whole app migration
 
@@ -23,6 +23,14 @@ Choose **Whole CLI app** or **HTTP server**, enter the command you use to run it
 The demo uses a deterministic local adapter. Playback timing is edited. The Python CLI matched 12 of 12 cases. A separate HTTP test matched both requests. A match only covers the cases you run. Review the code in `work/rust-port` before switching over.
 
 [Add CLI inputs or HTTP requests](docs/rustify.md#whole-app-migration) · [See the integration tests](src/whole.rs)
+
+## How Rustify works with Claude Code
+
+I built Rustify because I wanted an answer to a question I kept asking after a rewrite compiled. Would it still give users the same results?
+
+For Claude Code, I built a [feedback loop](src/whole.rs) around the original app. Rustify records what the app does, then gives Claude Code a separate checkout and a task to write a standalone Rust binary. Rustify builds the binary and replays the same inputs. If a command prints the wrong output or a route returns the wrong status, Rustify sends the differences back to Claude Code for another attempt. It can also send compiler errors.
+
+**Try it free without a model account.** After [installing Rustify](#install), choose a trusted CLI project, select **Whole CLI app** and enter its usual command. Choose **Task only**, approve the run and click **Prepare Rust task**. Open the run folder to read `work/TASK.md` and the migration plan. This runs your original command locally. To have Claude Code write the port, select it and run again using your own account. Provider charges may apply.
 
 ## Install
 
