@@ -20,7 +20,10 @@ fn main() -> iced::Result {
                 },
             )
         })
-        .subscription(|_| {
+        .subscription(|form: &Form| {
+            if form.busy {
+                return iced::window::frames().map(|_| Message::Port(Action::Tick));
+            }
             iced::event::listen_with(|event, _, _| match event {
                 iced::Event::Window(iced::window::Event::FileDropped(path)) => {
                     Some(Message::Port(Action::Folder(Some(path))))
@@ -96,6 +99,88 @@ fn small(s: &str) -> iced::widget::Text<'_> {
 fn label(s: &str) -> iced::widget::Text<'_> {
     text(s).size(16).font(BOLD).color(PAPER)
 }
+fn counts(line: &str) -> Option<(u64, u64)> {
+    let pair = line
+        .strip_suffix(" cases matched")
+        .or_else(|| line.strip_suffix(" recorded calls matched."))?;
+    let (m, c) = pair.split_once('/')?;
+    let (m, c) = (m.parse().ok()?, c.parse().ok()?);
+    (c > 0 && m <= c).then_some((m, c))
+}
+
+fn proof(source: &str, busy: bool) -> Element<'static, Message> {
+    let pair = source.lines().find_map(counts);
+    let record = pair.map(|(_, n)| n).or_else(|| {
+        source
+            .lines()
+            .find_map(|line| line.strip_suffix(" cases recorded")?.parse::<u64>().ok())
+    });
+    let red = Color::from_rgb8(242, 115, 92);
+    let title = source.lines().next().unwrap_or_default();
+    let gate = if busy && source.lines().any(|s| s == "Quality gate passed")
+        || !busy
+            && matches!(
+                title,
+                "Verified and enabled in the copy"
+                    | "Verification passed"
+                    | "Slower than the original. Left off."
+            ) {
+        ("pass", MINT)
+    } else if !busy && title == "Gate failed." {
+        ("failed", red)
+    } else if busy {
+        ("pending", DUST)
+    } else {
+        ("unconfirmed", DUST)
+    };
+    let line = |name: &'static str, value: String, color: Color| {
+        row![
+            text(name).size(14).width(FILL).color(DUST),
+            text(value)
+                .size(14)
+                .color(color)
+                .font(Font::with_name("IBM Plex Mono"))
+        ]
+    };
+    let (diff, color) = match pair {
+        Some((m, c)) if m == c => (format!("{m} / {c} matched"), MINT),
+        Some((m, c)) => (format!("{} differ", c - m), red),
+        None => ((if busy { "pending" } else { "no result" }).into(), DUST),
+    };
+    container(
+        column![
+            row![
+                iced::widget::image(iced::widget::image::Handle::from_bytes(
+                    include_bytes!("../assets/mark.png").as_slice()
+                ))
+                .width(22)
+                .height(22),
+                label("Rust Anything")
+            ]
+            .align_y(Alignment::Center)
+            .spacing(9),
+            line(
+                "record",
+                record
+                    .map(|n| n.to_string())
+                    .unwrap_or_else(|| "pending".into()),
+                PAPER
+            ),
+            line("diff", diff, color),
+            line("gate", gate.0.into(), gate.1)
+        ]
+        .spacing(9),
+    )
+    .padding(15)
+    .width(FILL)
+    .style(|_| container::Style {
+        background: Some(INK.into()),
+        border: Border::default().rounded(10),
+        ..Default::default()
+    })
+    .into()
+}
+
 fn surface(_: &Theme) -> container::Style {
     container::Style {
         background: Some(PANEL.into()),
@@ -161,8 +246,14 @@ impl Form {
                 text("Rust").font(BOLD).size(22).color(MELON),
                 text(" Anything").font(BOLD).size(22),
                 text("   /   ").color(DUST).size(21),
-                text("Rustify").size(22).font(BOLD)
+                iced::widget::image(iced::widget::image::Handle::from_bytes(
+                    include_bytes!("../assets/rustify.png").as_slice()
+                ))
+                .width(31)
+                .height(31),
+                text(" Rustify").size(22).font(BOLD)
             ]
+            .align_y(Alignment::Center)
             .width(FILL),
             text("0.1 preview")
                 .font(Font::with_name("IBM Plex Mono"))
@@ -205,8 +296,14 @@ impl Form {
                     .size(26)
                     .color(if verified { MINT } else { MELON }),
             );
+            if self.result.lines().any(|l| counts(l).is_some()) {
+                content = content.push(proof(&self.result, false));
+            }
             let mut info = column![].spacing(12);
             for line in lines {
+                if counts(line).is_some() {
+                    continue;
+                }
                 info = info.push(
                     text(line)
                         .size(15)
@@ -223,12 +320,60 @@ impl Form {
         } else {
             let prepare = self.agent.is_empty() && !self.custom;
             content = content.push(
-                text(if self.busy { "Running" } else { "Run preview" })
-                    .size(24)
-                    .font(BOLD),
+                text(if self.busy {
+                    let secs = self.elapsed.as_secs();
+                    format!("Running    {:02}:{:02}", secs / 60, secs % 60)
+                } else {
+                    "Run preview".to_string()
+                })
+                .size(24)
+                .font(BOLD),
             );
             if self.busy {
-                content = content.push(text(self.progress.as_str()).color(MELON).size(17));
+                let phase = 1 + ((1.0 - (self.elapsed.as_secs_f64() * 2.8).cos()) * 400.) as u16;
+                let bar = row![
+                    iced::widget::Space::new().width(Length::FillPortion(phase)),
+                    container(iced::widget::Space::new())
+                        .height(4)
+                        .width(Length::FillPortion(200))
+                        .style(|_| container::Style {
+                            background: Some(MELON.into()),
+                            ..Default::default()
+                        }),
+                    iced::widget::Space::new().width(Length::FillPortion(802 - phase))
+                ];
+                content = content.push(container(bar).style(|_| container::Style {
+                    background: Some(Color::from_rgb8(53, 53, 53).into()),
+                    ..Default::default()
+                }));
+                let mut log = self.progress.lines();
+                content =
+                    content.push(text(log.next().unwrap_or("Working…")).color(MELON).size(17));
+                content = content.push(proof(&self.progress, true));
+                let mut output = column![label("Run log")].spacing(10);
+                for line in log {
+                    if counts(line).is_some()
+                        || line.ends_with(" cases recorded")
+                        || line == "Quality gate passed"
+                    {
+                        continue;
+                    }
+                    output = output.push(
+                        text(line)
+                            .font(Font::with_name("IBM Plex Mono"))
+                            .size(13)
+                            .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+                    );
+                }
+                content = content.push(scrollable(output).height(FILL)).push(small(
+                    "Recent Rust Anything events. The full log stays in the run folder.",
+                ));
+                return container(content)
+                    .style(surface)
+                    .height(FILL)
+                    .padding(25)
+                    .width(Length::FillPortion(2))
+                    .into();
             }
             let steps = [
                 ("Copy project", "Start from the latest Git commit."),
@@ -282,6 +427,7 @@ impl Form {
 }
 #[derive(Debug, Clone)]
 enum Action {
+    Tick,
     Browse,
     Folder(Option<PathBuf>),
     Workload(String),
@@ -306,6 +452,8 @@ struct Form {
     custom: bool,
     trusted: bool,
     busy: bool,
+    started: Option<std::time::Instant>,
+    elapsed: std::time::Duration,
     result: String,
 }
 
@@ -313,8 +461,14 @@ impl Form {
     fn update(&mut self, Message::Port(action): Message) -> Task<Message> {
         let form = self;
         match action {
+            Action::Tick => {
+                if let Some(start) = form.started {
+                    form.elapsed = start.elapsed();
+                }
+            }
             Action::Finished(report) => {
                 form.busy = false;
+                form.started = None;
                 form.result = report;
             }
             Action::Progress(step) => form.progress = step,
@@ -367,9 +521,12 @@ impl Form {
                 let mut request = form.clone();
                 form.progress = "Copying the latest commit…".into();
                 form.busy = true;
+                form.started = Some(std::time::Instant::now());
+                form.elapsed = Default::default();
                 form.reset();
                 let Some(home) = dirs::data_local_dir() else {
                     form.busy = false;
+                    form.started = None;
                     form.result = "No local data folder available.".into();
                     return Task::none();
                 };
@@ -421,18 +578,54 @@ fn progress(folder: &Path) -> Option<String> {
     file.take(8192).read_to_end(&mut buf).ok()?;
     let log = String::from_utf8_lossy(&buf);
     let line = log.lines().rev().find_map(|l| l.strip_prefix("go: "))?;
-    Some(
-        match line {
-            l if l.starts_with("profiled") => "Building the bridge…",
-            l if l.starts_with("bridged") => "Recording original behavior…",
-            l if l.starts_with("recorded") => "Preparing the port…",
-            l if l.starts_with("handing") => "Waiting for the coding agent…",
-            l if l.starts_with("diff:") => "Checking replay and quality gates…",
-            l if l.starts_with("gate passed") => "Benchmarking the port…",
-            _ => "Running Rust Anything…",
+    let stage = match line {
+        l if l.starts_with("profiled") => "Building the bridge…",
+        l if l.starts_with("bridged") => "Recording original behavior…",
+        l if l.starts_with("recorded") => "Preparing the port…",
+        l if l.starts_with("handing") => "Writing and building the Rust port…",
+        l if l.starts_with("diff:") => "Checking replay and quality gates…",
+        l if l.starts_with("gate passed") => "Benchmarking the port…",
+        _ => "Running Rust Anything…",
+    };
+    let mut events = vec![stage.to_owned()];
+    // Exclude raw commands, paths and agent output from the live display.
+    for event in log.lines().rev().filter_map(|l| l.strip_prefix("go: ")) {
+        let entry = if event.starts_with("profiled") {
+            "Profile complete".to_owned()
+        } else if event.starts_with("bridged") {
+            "Bridge created".to_owned()
+        } else if event.starts_with("handing") {
+            "Task sent to adapter".to_owned()
+        } else if event.starts_with("gate passed") {
+            "Quality gate passed".to_owned()
+        } else if let Some(n) = event
+            .strip_prefix("captured ")
+            .and_then(|v| v.split_whitespace().next())
+            .and_then(|v| v.parse::<u64>().ok())
+        {
+            format!("{n} workload calls captured")
+        } else if let Some(n) = event
+            .strip_prefix("recorded ")
+            .and_then(|v| v.split_whitespace().next())
+            .and_then(|v| v.parse::<u64>().ok())
+        {
+            format!("{n} cases recorded")
+        } else if let Some((a, b)) = event
+            .strip_prefix("diff: ")
+            .and_then(|v| v.split_whitespace().next())
+            .and_then(|v| v.split_once('/'))
+            .and_then(|(a, b)| Some((a.parse::<u64>().ok()?, b.parse::<u64>().ok()?)))
+        {
+            format!("{a}/{b} cases matched")
+        } else {
+            continue;
+        };
+        events.push(entry);
+        if events.len() == 9 {
+            break;
         }
-        .to_string(),
-    )
+    }
+    Some(events.join("\n"))
 }
 
 impl Form {
@@ -715,6 +908,13 @@ fn summary(ok: bool, data: &serde_json::Value) -> String {
             facts.get("captured").and_then(|v| v.as_u64()).unwrap_or(0)
         ));
     }
+    if verified
+        && let Some(speed) = data["speedup"]
+            .as_f64()
+            .filter(|v| v.is_finite() && *v > 0.0)
+    {
+        lines.push(format!("Function speedup in this run: {speed:.2}×"));
+    }
     for key in ["task", "next"] {
         if let Some(s) = data[key].as_str() {
             lines.push(s.to_string());
@@ -739,7 +939,27 @@ mod tests {
             "go: profiled something\ngo: gate passed\n",
         )
         .unwrap();
-        assert_eq!(progress(root.path()).unwrap(), "Benchmarking the port…");
+        assert_eq!(
+            progress(root.path()).unwrap(),
+            "Benchmarking the port…\nQuality gate passed\nProfile complete"
+        );
+        fs::write(
+            root.path().join("run.log"),
+            "go: captured 1000 real calls\nsecret\ngo: diff: 1211/1211 cases match\n",
+        )
+        .unwrap();
+        assert_eq!(
+            progress(root.path()).unwrap(),
+            "Checking replay and quality gates…\n1211/1211 cases matched\n1000 workload calls captured"
+        );
+    }
+    #[test]
+    fn live_replay_counts() {
+        assert_eq!(counts("1211/1211 cases matched"), Some((1211, 1211)));
+        assert_eq!(counts("2/3 recorded calls matched."), Some((2, 3)));
+        assert_eq!(counts("0/0 cases matched"), None);
+        assert_eq!(counts("9/8 cases matched"), None);
+        assert_eq!(counts("not a result"), None);
     }
     #[test]
     fn never_report_a_false_pass() {

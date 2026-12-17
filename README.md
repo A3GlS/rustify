@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/mark.png" width="90" alt="Rust Anything crab"></p>
+<p align="center"><img src="assets/rustify.png" width="100" alt="Rustify"></p>
 <h1 align="center">Rustify</h1>
-<p align="center">A native Rust desktop app by <a href="https://github.com/erkamyaman">Erkam Yaman</a></p>
+<p align="center">From the author of Rust Anything, <a href="https://github.com/erkamyaman">Erkam Yaman</a></p>
 
 [Private downloads](https://github.com/erkamyaman/rustify/releases/tag/v0.1.0-preview.2) · [Desktop guide](docs/rustify.md) · [Rust Anything](https://rustanything.ai)
 
@@ -10,7 +10,7 @@ Pick a local Git project, enter the command you normally run, and choose who wri
 
 ![Rustify preparing a Python port and showing the replay report](assets/walkthrough.gif)
 
-Staged walkthrough using the Python test result. Paths are shortened. [View the report at full size](assets/report.png).
+[Watch the Mac demo](https://github.com/erkamyaman/rustify/releases/download/v0.1.0-preview.2/Rustify-demo.mp4). The run uses a deterministic test adapter. Waiting time and report paths are shortened. [View the report at full size](assets/report.png).
 
 ## What happened in three small tests
 
