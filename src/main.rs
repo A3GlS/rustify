@@ -7,15 +7,44 @@ use std::process::{Command, Stdio};
 
 fn main() -> iced::Result {
     iced::application(Form::default, Form::update, Form::view)
-        .title("Rustify  /  Local preview")
+        .title("Rustify RA  /  Preview")
         .theme(|_: &Form| Theme::TokyoNight)
         .window_size((820., 800.))
         .run()
 }
 
+fn tool_path() -> std::ffi::OsString {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let mut dirs: Vec<_> = std::env::split_paths(&path)
+        .filter(|p| p.is_absolute())
+        .collect();
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(bin) = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(Path::to_owned))
+            && bin.ends_with("Contents/MacOS")
+        {
+            dirs.insert(0, bin);
+        }
+        if let Some(home) = dirs::home_dir() {
+            dirs.extend([home.join(".cargo/bin"), home.join(".local/bin")]);
+        }
+        dirs.extend(
+            [
+                "/opt/homebrew/opt/rustup/bin",
+                "/opt/homebrew/bin",
+                "/usr/local/bin",
+            ]
+            .map(PathBuf::from),
+        );
+    }
+    std::env::join_paths(dirs).unwrap_or(path)
+}
+
 fn which(name: &str) -> Option<PathBuf> {
     let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-    std::env::split_paths(&std::env::var_os("PATH")?)
+    std::env::split_paths(&tool_path())
         .filter(|d| d.is_absolute())
         .map(|d| d.join(&file))
         .find(|p| p.is_file())
@@ -38,7 +67,7 @@ impl Form {
             text("RUST ANYTHING     /     LOCAL PREVIEW")
                 .size(12)
                 .font(iced::Font::MONOSPACE),
-            text("Rustify").size(40),
+            text("Rustify RA").size(40),
             text("Port one hot function to Rust and compare it with the original.").size(16),
             iced::widget::rule::horizontal(1),
             self.controls()
@@ -128,7 +157,7 @@ impl Form {
                     form.result = "No local data folder available.".into();
                     return Task::none();
                 };
-                let dest = home.join("Rustify").join("ports");
+                let dest = home.join("Rustify RA").join("ports");
                 let (tx, rx) = iced::futures::channel::oneshot::channel();
                 std::thread::spawn(move || {
                     let report = request
@@ -189,7 +218,7 @@ impl Form {
         panel = panel.push(agents);
         if self.custom {
             panel=panel.push(text_input("Executable name on PATH", &self.agent).padding(8).on_input_maybe((!self.busy).then_some(|s|Message::Port(Action::Adapter(s)))))
-                .push(text("Use a trusted adapter that reads a prompt on stdin and edits src/port.rs. Configure credentials outside Rustify.").size(13));
+                .push(text("Use a trusted adapter that reads a prompt on stdin and edits src/port.rs. Configure credentials outside Rustify RA.").size(13));
         }
         panel=panel.push(text(if self.agent.is_empty() && !self.custom {
             "Writes TASK.md for your own tool. No coding agent is started."
@@ -212,7 +241,7 @@ impl Form {
 
     fn start(&self, dest: &Path) -> Result<String, String> {
         let tool = which("rust-anything").ok_or(
-            "Install Rust Anything with cargo install rust-anything, then restart Rustify.",
+            "Install Rust Anything with cargo install rust-anything, then restart Rustify RA.",
         )?;
         if self.custom
             && (self.agent.is_empty()
@@ -278,7 +307,9 @@ impl Form {
         let log = fs::File::create(dir.path().join("run.log")).map_err(|e| e.to_string())?;
         let report = fs::File::create(dir.path().join("report.json")).map_err(|e| e.to_string())?;
         let mut cmd = Command::new(tool);
-        cmd.current_dir(&repo).args(["go", "--json"]);
+        cmd.env("PATH", tool_path())
+            .current_dir(&repo)
+            .args(["go", "--json"]);
         if !self.agent.is_empty() {
             cmd.args(["--agent", self.agent.as_str()]);
         }

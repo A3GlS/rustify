@@ -1,15 +1,39 @@
-# Rustify desktop
+# Rustify RA
 
-Private local prototype. Choose a trusted Git folder, enter a representative workload and port one function using Rust Anything. The local runner makes a fresh clone of the latest commit for each run. It excludes uncommitted files and does not install dependencies or initialize submodules.
+Port one hot function to Rust and check it against the original. A desktop preview powered by [Rust Anything](https://github.com/erkamyaman/rust-anything).
 
-## Try the demo
+Pick a local Git project, enter the command you normally run, and choose who writes the Rust. Rustify RA clones the latest commit, profiles your workload and hands the selected function to your coding tool. Rust Anything builds the port, replays recorded inputs and checks the result before it can enable that function in the copy.
 
-Open Rustify.app, select the rustify-demo folder, then enter `python3 main.py`. Choose **Prepare task** to generate a TASK.md without invoking a coding model. Review the command and approve it before running. For an automated port, select Claude Code or Codex with a configured account. A local adapter is a trusted executable on PATH. It receives instructions on stdin and edits src/port.rs in the generated crate. No API keys belong in the form.
+## Try the Apple Silicon preview
 
-The workload runs with your normal user privileges. A clone is not a sandbox. Use trusted workloads only. Agents may transmit code to the configured provider, run commands and incur fees. Keep the app open until completion. Inspect run.log, report.json and source in the result folder under ~/Library/Application Support/Rustify/ports on Mac. Each run uses disk space until you remove it.
+The macOS app includes Rust Anything 6.1.0. You need Git, a Rust toolchain with Cargo, Clippy and rustfmt, and your project's runtime. The preview is ad hoc signed and has no Apple notarization. If macOS blocks the download, build from source.
 
-A matching replay covers the recorded inputs. Check the gate and benchmark outcome separately. The original installation is never replaced. Review the changes in the clone before integrating them yourself.
+1. Make a Git repo from the included example, or choose a trusted project of your own.
 
-## Development
+   ```sh
+   cp -R demo rustify-example
+   cd rustify-example
+   git init
+   git add main.py calc.py
+   git commit -m "Add score workload"
+   ```
 
-Use a current Rust toolchain, Git, and a rust-anything binary supporting go --json on PATH. Run `cargo run --locked`. For the offline model substitute test, set RUST_ANYTHING_BIN to the absolute path of that CLI and run `cargo test --locked -- --include-ignored --nocapture`. The test needs Python 3 and Cargo dependencies. Use ./package-mac.sh with the same variable to create a local Mac preview. No signing, publishing or account setup is included.
+2. Open **Rustify RA** and choose the project folder. For the example enter `python3 main.py`.
+3. Choose **Prepare task** to inspect TASK.md without starting a model. To run a port, choose a signed-in Claude Code or Codex CLI, or a local adapter that reads a prompt on stdin and edits src/port.rs. Keep credentials out of the command field.
+4. Review and approve the workload and tool choice. Keep the app open until the report appears. Check the replay count, gate and benchmark before integrating changes.
+
+## Boundaries
+
+The launcher needs source code. The hot path workflow supports Python, JS/TS, Go, Java and Ruby. Each run creates a fresh copy without uncommitted files, installed dependencies or initialized submodules. Use a self-contained workload. Review the generated port before copying changes back.
+
+The workload and agent run with your permissions. Only use trusted projects and tools. They can access files outside the copy, contact services and incur charges. A matching replay covers only the inputs tested. Reports, logs and copies remain under `~/Library/Application Support/Rustify RA/ports` on macOS. Remove old runs when no longer needed.
+
+## Build and test
+
+With Rust Anything 6.1.0 on PATH, run `cargo run --locked`. To package a Mac preview or run the Python integration test with a deterministic local adapter, set the path to the CLI.
+
+```sh
+export RUST_ANYTHING_BIN="$(command -v rust-anything)"
+cargo test --locked -- --include-ignored --nocapture
+./package-mac.sh
+```

@@ -2174,7 +2174,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustify-desktop"
+name = "rustify-ra"
 version = "0.1.0"
 dependencies = [
  "dirs",
