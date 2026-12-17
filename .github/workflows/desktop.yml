@@ -39,7 +39,7 @@ jobs:
           mkdir -p cli dist
           if [[ "$archive" == *.zip ]]; then unzip -q "$archive" -d cli; else tar xzf "$archive" -C cli; fi
           cp "$(find cli -name 'rust-anything${{ matrix.exe }}' -type f -print -quit)" dist/
-          cp target/release/rustify-ra${{ matrix.exe }} README.md RUST-ANYTHING-LICENSE.txt dist/
+          cp target/release/rustify-ra${{ matrix.exe }} README.md LICENSE RUST-ANYTHING-LICENSE.txt dist/
           cp -R demo dist/
           cp assets/fonts/OFL-*.txt dist/
           cp assets/tools/LICENSE.txt dist/LobeHub-LICENSE.txt

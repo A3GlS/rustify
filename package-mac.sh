@@ -8,7 +8,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "${CARGO_TARGET_DIR:-target}/release/rustify-ra" "$app/Contents/MacOS/"
 cp "$RUST_ANYTHING_BIN" "$app/Contents/MacOS/rust-anything"
 cp assets/Rustify.icns "$app/Contents/Resources/"
-cp RUST-ANYTHING-LICENSE.txt "$app/Contents/Resources/"
+cp LICENSE RUST-ANYTHING-LICENSE.txt "$app/Contents/Resources/"
 cp assets/fonts/OFL-*.txt "$app/Contents/Resources/"
 cp assets/tools/LICENSE.txt "$app/Contents/Resources/LobeHub-LICENSE.txt"
 cat >"$app/Contents/Info.plist" <<'PLIST'

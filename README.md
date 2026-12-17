@@ -4,6 +4,7 @@
 
 <p align="center"><b>Pick a repo. Bring your own AI. Port a function, CLI or HTTP server to Rust.</b></p>
 <p align="center">
+<a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-b34a1a?labelColor=111111"></a>
 <a href="https://github.com/erkamyaman/rustify/releases/tag/v0.2.0"><img alt="Mac download" src="https://img.shields.io/badge/macOS-Apple_Silicon-b34a1a?labelColor=111111"></a>
 <a href="https://github.com/erkamyaman/rust-anything"><img alt="Rust Anything 6.1.0" src="https://img.shields.io/badge/Rust_Anything-6.1.0-b34a1a?labelColor=111111"></a>
 </p>
@@ -110,6 +111,10 @@ export RUST_ANYTHING_BIN="$(command -v rust-anything)"
 cargo test --locked -- --include-ignored --nocapture
 ./package-mac.sh
 ```
+
+## License
+
+Rustify is licensed under the [MIT License](LICENSE). The bundled [Rust Anything CLI](RUST-ANYTHING-LICENSE.txt), fonts and icons retain their own license notices.
 
 Tool icons from [LobeHub](https://github.com/lobehub/lobe-icons) under the [MIT license](assets/tools/LICENSE.txt). Product names and marks belong to their respective owners.
 
