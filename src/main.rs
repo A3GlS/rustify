@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 
 fn main() -> iced::Result {
     iced::application(Form::default, Form::update, Form::view)
-        .title("Rustify RA  /  Preview")
+        .title("Rustify  /  Preview")
         .theme(|_: &Form| {
             Theme::custom(
                 "Rustify",
@@ -161,7 +161,7 @@ impl Form {
                 text("Rust").font(BOLD).size(22).color(MELON),
                 text(" Anything").font(BOLD).size(22),
                 text("   /   ").color(DUST).size(21),
-                text("Rustify RA").size(22).font(BOLD)
+                text("Rustify").size(22).font(BOLD)
             ]
             .width(FILL),
             text("0.1 preview")
@@ -555,7 +555,7 @@ impl Form {
     }
     fn start(&self, dest: &Path) -> Result<String, String> {
         let tool = which("rust-anything").ok_or(
-            "Install Rust Anything with cargo install rust-anything, then restart Rustify RA.",
+            "Install Rust Anything with cargo install rust-anything, then restart Rustify.",
         )?;
         if self.custom
             && (self.agent.is_empty()
