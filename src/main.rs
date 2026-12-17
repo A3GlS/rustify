@@ -1,9 +1,11 @@
 //! Local desktop frontend for Rust Anything.
+mod whole;
 use iced::widget::{button, checkbox, column, container, row, scrollable, text, text_input};
 use iced::{Alignment, Element, Length::Fill as FILL, Task, Theme};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use whole::Scope;
 
 fn main() -> iced::Result {
     iced::application(Form::default, Form::update, Form::view)
@@ -167,7 +169,11 @@ fn proof(source: &str, busy: bool) -> Element<'static, Message> {
                 PAPER
             ),
             line("diff", diff, color),
-            line("gate", gate.0.into(), gate.1)
+            if title == "Recorded cases matched" {
+                line("cutover", "manual".into(), DUST)
+            } else {
+                line("gate", gate.0.into(), gate.1)
+            }
         ]
         .spacing(9),
     )
@@ -336,22 +342,26 @@ impl Form {
             .into()
     }
     fn pipeline(&self) -> Element<'_, Message> {
+        let app = self.scope != Scope::Function;
         let first = self.result.lines().next().unwrap_or_default();
         let task = self.agent.is_empty() && !self.custom;
         let active = if self.busy {
             match self.progress.lines().next().unwrap_or_default() {
-                "Building the bridge…" => Some(1),
+                "Mapping the application…" | "Building the bridge…" => Some(1),
                 "Recording original behavior…" => Some(2),
                 "Preparing the port…" | "Writing and building the Rust port…" => Some(3),
-                "Checking replay and quality gates…" | "Benchmarking the port…" => Some(4),
+                "Replaying the Rust app…"
+                | "Checking replay and quality gates…"
+                | "Benchmarking the port…" => Some(4),
                 "Profiling the workload…" | "Copying the latest commit…" => Some(0),
                 _ => None,
             }
         } else {
             match first {
-                "Verified and enabled in the copy" => Some(5),
+                "Recorded cases matched" | "Verified and enabled in the copy" => Some(5),
                 "Task prepared. No port verified yet." => Some(3),
-                "Gate failed."
+                "App replay incomplete"
+                | "Gate failed."
                 | "Replay mismatch."
                 | "Slower than the original. Left off."
                 | "Verification passed" => Some(4),
@@ -360,16 +370,32 @@ impl Form {
         };
         let mut track = row![].spacing(7).align_y(Alignment::Center);
         for (i, (name, desc)) in [
-            ("analyze", "Find a hot path"),
-            ("bridge", "Create a crate"),
+            if app {
+                ("copy", "Clone project")
+            } else {
+                ("analyze", "Find a hot path")
+            },
+            if app {
+                ("plan", "Map the app")
+            } else {
+                ("bridge", "Create a crate")
+            },
             ("record", "Save inputs"),
             if task {
                 ("task", "Write TASK.md")
             } else {
                 ("port", "Write Rust")
             },
-            ("gate", "Compare outputs"),
-            ("enable", "Switch in copy"),
+            if app {
+                ("replay", "Compare cases")
+            } else {
+                ("gate", "Compare outputs")
+            },
+            if app {
+                ("review", "Inspect port")
+            } else {
+                ("enable", "Switch in copy")
+            },
         ]
         .into_iter()
         .enumerate()
@@ -377,7 +403,11 @@ impl Form {
             let current = active == Some(i);
             let dim = task && i > 3;
             let fill = current && i == 5;
-            let accent = if current && matches!(first, "Replay mismatch." | "Gate failed.") {
+            let accent = if current
+                && matches!(
+                    first,
+                    "App replay incomplete" | "Replay mismatch." | "Gate failed."
+                ) {
                 Color::from_rgb8(242, 115, 92)
             } else {
                 MELON
@@ -431,7 +461,9 @@ impl Form {
             let headline = lines.next().unwrap_or("Run report");
             let verified = matches!(
                 headline,
-                "Verified and enabled in the copy" | "Verification passed"
+                "Recorded cases matched"
+                    | "Verified and enabled in the copy"
+                    | "Verification passed"
             );
             content = content.push(small("Run report")).push(
                 text(headline)
@@ -452,6 +484,21 @@ impl Form {
                         .size(15)
                         .color(PAPER)
                         .wrapping(iced::widget::text::Wrapping::WordOrGlyph),
+                );
+            }
+            #[cfg(target_os = "macos")]
+            if self.scope != Scope::Function
+                && self
+                    .result
+                    .lines()
+                    .last()
+                    .is_some_and(|l| l.starts_with("Run folder: "))
+            {
+                info = info.push(
+                    button("Open run folder")
+                        .padding([9, 14])
+                        .style(key(true, false))
+                        .on_press(Message::Port(Action::Reveal)),
                 );
             }
             content = content.push(scrollable(info).height(FILL)).push(
@@ -492,11 +539,13 @@ impl Form {
                 let mut log = self.progress.lines();
                 content =
                     content.push(text(log.next().unwrap_or("Working…")).color(MELON).size(17));
-                content = content.push(proof(&self.progress, true));
+                if self.scope == Scope::Function {
+                    content = content.push(proof(&self.progress, true));
+                }
                 let mut output = column![label("Run log")].spacing(10);
                 for line in log {
                     if counts(line).is_some()
-                        || line.ends_with(" cases recorded")
+                        || (self.scope == Scope::Function && line.ends_with(" cases recorded"))
                         || line == "Quality gate passed"
                     {
                         continue;
@@ -520,11 +569,16 @@ impl Form {
                     .width(Length::FillPortion(2))
                     .into();
             }
+            let app = self.scope != Scope::Function;
             let steps = [
                 ("Copy project", "Start from the latest Git commit."),
                 (
                     "Record behavior",
-                    "Profile the command and save inputs from one function.",
+                    if app {
+                        "Run the original repeatedly. Examples alone may cover very little."
+                    } else {
+                        "Profile the command and save inputs from one function."
+                    },
                 ),
                 if prepare {
                     (
@@ -534,12 +588,24 @@ impl Form {
                 } else {
                     (
                         "Port to Rust",
-                        "Let the selected tool edit the function in the copy.",
+                        if app {
+                            "Build a standalone Rust app in a second copy."
+                        } else {
+                            "Let the selected tool edit the function in the copy."
+                        },
                     )
                 },
                 (
-                    "Replay and measure",
-                    "Check outputs and speed before switching on the port.",
+                    if app {
+                        "Review coverage"
+                    } else {
+                        "Replay and measure"
+                    },
+                    if app {
+                        "Compare recorded cases. Your original stays in place."
+                    } else {
+                        "Check outputs and speed before switching on the port."
+                    },
                 ),
             ];
             for (i, (title, detail)) in
@@ -581,12 +647,15 @@ enum Action {
     Workload(String),
     Progress(String),
     Function(String),
+    Scope(Scope),
     Agent(&'static str),
     Adapter(String),
     Trust(bool),
     Run,
     Finished(String),
     Copy,
+    #[cfg(target_os = "macos")]
+    Reveal,
 }
 
 #[derive(Default, Clone)]
@@ -597,6 +666,8 @@ struct Form {
     source: Option<PathBuf>,
     workload: String,
     function: String,
+    scope: Scope,
+    inputs: String,
     progress: String,
     updates: Option<iced::futures::channel::mpsc::UnboundedSender<String>>,
     agent: String,
@@ -629,8 +700,19 @@ impl Form {
             }
             Action::Progress(step) => form.progress = step,
             _ if form.busy => {}
+            Action::Scope(mode) => {
+                if form.workload == "go test -run XXX -bench . ." && mode != Scope::Function {
+                    form.workload = "go run .".into();
+                }
+                form.scope = mode;
+                form.reset();
+            }
             Action::Function(value) => {
-                form.function = value;
+                if form.scope == Scope::Function {
+                    form.function = value;
+                } else {
+                    form.inputs = value;
+                }
                 form.reset();
             }
             Action::Browse => {
@@ -646,9 +728,14 @@ impl Form {
                 );
             }
             Action::Folder(Some(path)) => {
-                let workload = suggest(&path).to_string();
+                let workload = if form.scope != Scope::Function && path.join("go.mod").is_file() {
+                    "go run .".into()
+                } else {
+                    suggest(&path).to_string()
+                };
                 *form = Form {
                     workload,
+                    scope: form.scope,
                     source: Some(path),
                     hide_pipeline: form.hide_pipeline,
                     hide_log: form.hide_log,
@@ -675,6 +762,17 @@ impl Form {
                 form.reset();
             }
             Action::Trust(value) => form.trusted = value,
+            #[cfg(target_os = "macos")]
+            Action::Reveal => {
+                if let Some(path) = form
+                    .result
+                    .lines()
+                    .last()
+                    .and_then(|l| l.strip_prefix("Run folder: "))
+                {
+                    let _ = Command::new("/usr/bin/open").arg(path).spawn();
+                }
+            }
             Action::Copy => return iced::clipboard::write(form.result.clone()),
             Action::Run if form.trusted => {
                 let mut request = form.clone();
@@ -820,17 +918,38 @@ impl Form {
         ]
         .align_y(Alignment::Center)
         .spacing(14);
+        let app = self.scope != Scope::Function;
+        let mut modes = row![].spacing(6);
+        for (mode, title) in [
+            (Scope::Function, "Function"),
+            (Scope::Cli, "Whole CLI app"),
+            (Scope::Http, "HTTP server"),
+        ] {
+            modes = modes.push(
+                button(title)
+                    .padding([8, 12])
+                    .style(key(mode == self.scope, false))
+                    .on_press_maybe((!self.busy).then_some(msg(Action::Scope(mode)))),
+            );
+        }
         let inputs = row![
             text_input("python3 main.py", &self.workload)
                 .font(Font::with_name("IBM Plex Mono"))
                 .size(14)
                 .padding(13)
                 .on_input_maybe((!self.busy).then_some(|s| Message::Port(Action::Workload(s)))),
-            text_input("Function (optional)", &self.function)
-                .padding(13)
-                .size(14)
-                .width(170)
-                .on_input_maybe((!self.busy).then_some(|s| Message::Port(Action::Function(s))))
+            text_input(
+                if app {
+                    "Cases.jsonl (optional)"
+                } else {
+                    "Function (optional)"
+                },
+                if app { &self.inputs } else { &self.function }
+            )
+            .padding(13)
+            .size(14)
+            .width(170)
+            .on_input_maybe((!self.busy).then_some(|s| Message::Port(Action::Function(s))))
         ]
         .spacing(10);
         let mut agents = row![].spacing(7);
@@ -884,7 +1003,7 @@ impl Form {
                     .on_input_maybe((!self.busy).then_some(|s| Message::Port(Action::Adapter(s)))),
             );
         }
-        tools=tools.push(small(if self.deepseek{"Manual handoff. Review TASK.md before sharing it with DeepSeek. No files are sent automatically."}else if prepare{"Inspect the generated task before choosing an agent."}else{"Up to three turns. Your tool can run commands, send code to its provider and incur charges."}));
+        tools=tools.push(small(if app && !prepare {"Up to 3 attempts. Your tool can send code and replay differences to its provider and incur charges. Rustify builds and runs generated code."}else if self.deepseek{"Manual handoff. Review TASK.md before sharing it with DeepSeek. No files are sent automatically."}else if prepare{"Inspect the generated task before choosing an agent."}else{"Up to three turns. Your tool can run commands, send code to its provider and incur charges."}));
         let valid = self.trusted
             && self.source.is_some()
             && !self.workload.trim().is_empty()
@@ -898,7 +1017,11 @@ impl Form {
             } else if prepare {
                 "Prepare Rust task"
             } else {
-                "Port and verify"
+                if app {
+                    "Migrate app and replay"
+                } else {
+                    "Port and verify"
+                }
             })
             .size(16)
             .font(BOLD)
@@ -910,12 +1033,19 @@ impl Form {
         .style(key(false, true))
         .on_press_maybe(valid.then_some(msg(Action::Run)));
         column![
-            text("Port a function to Rust").font(BOLD).size(31),
+            modes,
             column![label("Project"), folder].spacing(10),
             column![
                 label("Workload"),
                 inputs,
-                small("Use a command that exercises the function in a fresh clone.")
+                small(match self.scope {
+                    Scope::Cli =>
+                        "Enter the CLI command. Add committed JSONL cases for broader coverage.",
+                    Scope::Http =>
+                        "Start a server that reads PORT. Add JSONL requests for your routes.",
+                    Scope::Function =>
+                        "Use a command that exercises the function in a fresh clone.",
+                })
             ]
             .spacing(9),
             tools,
@@ -996,6 +1126,9 @@ impl Form {
                 .is_ok_and(|o| o.status.success())
         {
             return Err("Commit your source before running.".into());
+        }
+        if self.scope != Scope::Function {
+            return whole::run(self, dir.keep(), tool, &args);
         }
         let log = fs::File::create(dir.path().join("run.log")).map_err(|e| e.to_string())?;
         let report = fs::File::create(dir.path().join("report.json")).map_err(|e| e.to_string())?;

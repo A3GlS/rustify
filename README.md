@@ -12,7 +12,9 @@
 
 [Install](#install) · [Try it](#try-it) · [Results](#results) · [Coding tools](#coding-tools) · [Privacy](#security-and-privacy) · [Sponsors](#rust-anything-sponsors)
 
-Pick a local Git project, enter the command you normally run, and choose who writes the Rust. Rustify clones the latest commit, profiles your workload and hands the selected function to your coding tool. Rust Anything builds the port, replays recorded inputs and checks the result before it can enable that function in the copy.
+**[Whole app migration](docs/rustify.md#whole-app-migration)** is available in source builds. Choose a CLI or HTTP server, select a coding tool and click **Migrate app and replay**. Rustify builds a standalone Rust candidate and compares it with recorded examples. The v0.1.0 download still uses the function workflow.
+
+For a single function, pick a local Git project, enter the command you normally run, and choose who writes the Rust. Rustify clones the latest commit, profiles your workload and hands the selected function to your coding tool. Rust Anything builds the port, replays recorded inputs and checks the result before it can enable that function in the copy.
 
 ![Rustify preparing a Python port and showing the replay report](assets/walkthrough.gif)
 

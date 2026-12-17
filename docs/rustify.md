@@ -7,6 +7,38 @@ description: "Try one Rust port in a copy of your Git project with the Rust Anyt
 
 Rustify is the desktop app for Rust Anything. Choose a Git folder and run a command you already use. Rust Anything profiles the command, picks one function and records its behavior. You decide whether to prepare a task or let your coding tool write the Rust.
 
+## Whole app migration
+
+Build Rustify from source for these modes. The v0.1.0 release only ports individual functions.
+
+![Rustify showing the whole CLI app workflow](../assets/whole-app.png)
+
+1. Choose **Whole CLI app** or **HTTP server** and a trusted Git project. Rustify clones the latest commit. Make sure the command works in a fresh clone without an install step.
+2. Enter the entry point, such as `python3 main.py` or `python3 server.py`. The HTTP server must listen on the port specified by the `PORT` environment variable.
+3. Optionally enter a committed path like `cases.jsonl` relative to the project root. Add examples of normal operations and failures. Without examples, coverage may be as narrow as one invocation.
+4. Choose a coding tool, approve the command and click **Migrate app and replay**. **Task only** stops after recording and writing the plan and task.
+5. Click **Open run folder**. Inspect `work/rust-port`, the numbered replay folders and the report before integrating anything.
+
+For a CLI, put one object per line in the cases file.
+
+```jsonl
+{"name":"two-words","args":["hello","world"]}
+{"name":"empty","args":[],"stdin":""}
+```
+
+For a server, use request cases.
+
+```jsonl
+{"name":"health","method":"GET","path":"/health"}
+{"name":"missing","method":"GET","path":"/missing"}
+```
+
+Rustify checks the recording against the original before handing the application to your tool in a separate checkout. The tool reads a prompt on stdin and creates a Cargo binary named `rustify-app` under `rust-port`. Rustify builds it in release mode and replays the recorded cases in a fresh folder containing the binary and cases. It can send build errors or replay differences back for up to two repairs. Check `record.json`, `baseline.json`, `run.log` and each replay's `result.json` for details.
+
+A match covers the recorded cases for one entry point. Review the code for missing features, runtime dependencies and side effects. Test your database, external services, static assets and other entry points separately. GUI automation and automatic replacement of the original application are outside this workflow.
+
+Use disposable data. Clones are not security sandboxes. The original command runs repeatedly, and generated code, dependencies and build scripts run with your permissions. Your coding tool may send source, command arguments and replay differences to its provider. Keep credentials and production data out of the run.
+
 ## Source languages
 
 Rustify uses the command you enter to identify the source language. Install the matching runtime before running your project.
