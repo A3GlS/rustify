@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added the MIT license to desktop packaging and documented how to contribute and report security issues.
+- Added a stand-alone TypeScript example that shows a passing replay and a deliberate mismatch.
 
 ## [0.2.0](https://github.com/erkamyaman/rustify/releases/tag/v0.2.0)
 
